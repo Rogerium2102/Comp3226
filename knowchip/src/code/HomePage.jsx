@@ -91,8 +91,9 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
         cookiesRemoved: 0,
         trackersFound: 0,
         trackersRemoved: 0,
-        blackList: []
-    });
+        blacklist: []
+    })
+    const names = stats.blacklist.map(([name, etc]) => name);
     return (
         <div className="min-w-0">
             <div className="grid grid-cols-2 gap-2.5 w-full">
@@ -120,9 +121,12 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                 {/* Right */}
                 <div className="min-w-0">
                     <DisplayList
-                        items={stats.blackList}
+                        items={names}
                         onSelect={(item, index) => {}}
-                        onRemove={(item, index) => {}}
+                        onRemove={(item, index) => {
+                            const updatedList = removeFromList(stats.blacklist, index)
+                            setChromeStorage('blacklist', updatedList)
+                        }}
                         title="Black List"
                         />
                 </div>
@@ -175,7 +179,7 @@ function StorageSection({ onSwitchTab }) {
                 <DisplayList
                     items={tabStorageList}
                     onSelect={(item, index) => {}}
-                    onRemove={(item, index) => {}}
+                    onRemove=""
                     title="Current tab storage"
                     />
             </div>
@@ -285,6 +289,11 @@ function DisplayList({
     if (!hasItems) {
         return (
             <div className="w-full p-4 rounded-xl bg-white border border-gray-200 text-center">
+                {title && (
+                <h3 className="text-xs font-semibold text-gray-800 truncate">
+                    {title}
+                </h3>
+                )}
                 <p className="text-xs text-gray-500">
                     {emptyMessage}
                 </p>
@@ -338,6 +347,10 @@ function DisplayList({
     );
 }
 
+function removeFromList(list, indexToRemove) {
+    return list.filter((_, index) => index !== indexToRemove);
+}
+
 function useChromeStorage(defaults) {
     const [values, setValues] = useState(defaults);
     useEffect(() => {
@@ -370,4 +383,12 @@ function useChromeStorage(defaults) {
     }, []);
 
     return [values, setValues];
+}
+
+function setChromeStorage(keys, values) {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+
+    chrome.storage.local.set({
+        [keys]: [values],
+    });
 }
