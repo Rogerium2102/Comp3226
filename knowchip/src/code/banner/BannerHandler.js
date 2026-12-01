@@ -14,8 +14,8 @@ export function runBannerHandler() {
 
         }
         const scores = {}
-        let buttonScore = 0;
         buttonList.forEach(button => {
+            let buttonScore = 0;
             if (button.checkVisibility()) {
                 const text = button.textContent;
                 for (const [key, value] of Object.entries(scoresForDetection)) {
@@ -107,7 +107,7 @@ export function runBannerHandler() {
                 attempts++;
             }
             return {
-                success: true,
+                success: attempts < maxAttempts,
                 attempts: attempts,
             };
         } catch (e) {
