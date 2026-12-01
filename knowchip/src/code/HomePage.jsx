@@ -26,7 +26,7 @@ export function HomePage({ onNavigate, darkMode }) {
     ]
 
     return(
-        <div className="bg-gray-800 text-gray-100 p-4 font-sans flex flex-col gap-3.5 select-none">
+        <div className="bg-gray-50 text-gray-200 p-4 font-sans flex flex-col gap-3.5 select-none">
             {/* Header */}
             <header className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
@@ -48,7 +48,7 @@ export function HomePage({ onNavigate, darkMode }) {
                     title="Settings"
                     aria-label="Settings"
                     onClick={() => onNavigate('settings')}
-                    className="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-300 hover:text-gray-100 inline-flex items-center justify-center cursor-pointer transition">
+                    className="w-8 h-8 rounded-lg bg-gray-300 hover:bg-gray-200 border border-gray-200 text-gray-300 hover:text-gray-100 inline-flex items-center justify-center cursor-pointer transition">
                     <Settings className="w-4 h-4"/>
                 </button>
             </header>
@@ -64,7 +64,7 @@ export function HomePage({ onNavigate, darkMode }) {
             {/* Tab Bar */}
             <nav
                 aria-label="Primary sections"
-                className="grid grid-cols-3 border-t border-gray-800/90 bg-gray-900/90 backdrop-blur px-2 py-1.5 shrink-0">
+                className="grid grid-cols-3 border-t border-gray-300/90 bg-gray-200 backdrop-blur px-2 py-1.5 shrink-0">
                 {tabs.map(({id, label, icon: Icon}) => {
                     const isActive = activeTab === id;
                     return (
