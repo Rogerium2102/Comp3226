@@ -42,3 +42,11 @@ export async function getTabStorageFromUrl(url) {
 export async function getAllStorageFromTabs() {
     return getTabStorageFromUrl(['http://*/*','https://*/*'])
 }
+
+/**
+ * Gets all values from local and session storage
+ * @returns {Promise<List[string]>} - Returns a list of all key values
+ */
+export async function getStorageFromMain() {
+    return []; //Placeholder
+}

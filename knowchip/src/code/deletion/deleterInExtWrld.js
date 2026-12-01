@@ -215,14 +215,23 @@ export function rateLimiterMaster() {
 
 /**
  * Returns all currently rate limited keys
- * @returns {List[String]}
+ * @param {Bool} getItems - Whether to return the keys or just the number of keys
+ * @returns {Number|List[String]}
  */
-export function checkRateLimiter() {
+export function checkRateLimiter(getItems = false) {
     if (!holder) return;
 
-    const limited = [];
-    for (const key in holder) {
-        if (holder[key] >= limitNum) limited.push(key);
+    if (getItems) {
+        const limited = [];
+        for (const key in holder) {
+            if (holder[key] >= limitNum) limited.push(key);
+        }
+        return limited;
+    } else {
+        let limited = 0; //Prevents having to create a list of keys just to count them
+        for (const key in holder) {
+            if (holder[key] >= limitNum) limited++;
+        }
+        return limited;
     }
-    return limited;
 }
