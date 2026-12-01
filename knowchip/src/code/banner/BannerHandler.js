@@ -83,7 +83,7 @@ export function runBannerHandler() {
     async function handle() {
         let attempts = 0;
         const maxAttempts = 3;
-        console.log("Handle ran!")
+        console.log("Handle ran!");
         try {
             while (attempts < maxAttempts) {
                 const allClickable = querySelectorAllDeep(
@@ -106,10 +106,16 @@ export function runBannerHandler() {
                 await delay(500);
                 attempts++;
             }
-            return true;
+            return {
+                success: true,
+                attempts: attempts,
+            };
         } catch (e) {
             console.error(e);
-            return false;
+            return {
+                success: false,
+                attempts: attempts,
+            }
         }
     }
     return handle();

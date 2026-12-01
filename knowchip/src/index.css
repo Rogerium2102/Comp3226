@@ -6,17 +6,25 @@
   color-scheme: dark;
 }
 /* Invert hardcoded whites and light grays */
-.dark .bg-white {
+.dark .bg-white,
+.dark .bg-white\/80,
+.dark .bg-white\/90{
   background-color: #1e293b !important; 
 }
-.dark .bg-gray-50 {
+.dark .bg-gray-50
+.dark .bg-slate-50{
   background-color: #0f172a !important; 
 }
+.dark .bg-gray-50,
 .dark .bg-gray-100,
-.dark .bg-gray-200 {
+.dark .bg-gray-200,
+.dark .bg-gray-300,
+.dark .bg-gray-500\/15
+{
   background-color: #334155 !important; 
 }
 .dark .text-black,
+.dark .text-gray-900,
 .dark .text-gray-800,
 .dark .text-gray-700 {
   color: #f8fafc !important; 
@@ -27,9 +35,12 @@
   color: #aeb7c3 !important; 
 }
 
+.dark .border-gray-100,
 .dark .border-gray-200,
+.dark .border-gray-300,
+.dark .border-gray-500\/30,
 .dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #334155 !important;
+  border-color: #1f2936 !important;
 }
 
 .dark .hover\:bg-gray-50:hover {

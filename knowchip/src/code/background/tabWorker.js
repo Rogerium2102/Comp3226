@@ -51,7 +51,11 @@ export async function runSelectorOnTab(selector) {
 }
 
 export async function insertAutoRejectScript() {
-    return await insertScriptInCurrentTab(true, runBannerHandler);
+    const results = await insertScriptInCurrentTab(true, runBannerHandler);
+    const items = (results ?? []).map((item) => item?.result ?? item);
+    const success = items.some((r) => r?.success);
+    const attempts = items.reduce((sum, r) => sum + (r?.attempts ?? 1), 0);
+    return { success, attempts };
 }
 
 /**
@@ -63,7 +67,7 @@ export async function insertAutoRejectScript() {
  */
 export async function insertScriptInCurrentTab(executeInChildFrames, script, world = "ISOLATED") {
     const tab = await getCurrentTab();
-    return await insertScriptInATab(tab?.id, executeInChildFrames, script);
+    return insertScriptInATab(tab?.id, executeInChildFrames, script);
 }
 
 /**
@@ -78,7 +82,7 @@ export async function insertScriptInATab(tabId, executeInChildFrames, script, wo
     if (!tabId || tabId <0) {
         return null;
     }
-    return await chrome.scripting.executeScript({
+    return chrome.scripting.executeScript({
         target: {tabId: tabId, allFrames: executeInChildFrames},
         func: script,
         world: world,

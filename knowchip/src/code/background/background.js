@@ -6,13 +6,14 @@ console.log("Cookie rejected\nEverything's fine. Don't worry.");
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function UpdateBannerTotal(reset) {
-    let currentTotal = -1;
+async function UpdateChromeStorageNumber(key, number, reset = false) {
+    let currentTotal = 0;
     if (!reset) {
-        currentTotal = await chrome.storage.local.get("BannerTotal");
+        const {[key]:currentNumber} = await chrome.storage.local.get(key);
+        currentTotal = typeof currentNumber === "number" ? currentNumber : 0;
     }
-    chrome.storage.local.set({
-        "BannerTotal": currentTotal + 1,
+    await chrome.storage.local.set({
+        [key] : currentTotal + number,
     })
 }
 /**
@@ -21,20 +22,15 @@ async function UpdateBannerTotal(reset) {
 chrome.tabs.onUpdated.addListener( async (id, changeInfo, tab) => {
     await insertCommsScript(); //Inserts intermediatory script for communication between MAIN (injected.js) and extension (background.js)
     
-    insertFileInCurrentTab(false, ["injected.js"], "MAIN");
+    await insertFileInCurrentTab(false, ["injected.js"], "MAIN");
     await delay(3000); //Wait 3 seconds to ensure the page has updated
-    insertAutoRejectScript().then(result => {
-        if (result === null) {
-            console.log("Result was null!");
-        } else {
-            const success = result.some((frame) => Boolean(frame?.result));
-            const output = success ? "Rejected" : "Failed";
-            console.log("AutoReject ended in state: ", output);
-            if (success) {
-                UpdateBannerTotal(false);
-            }
-        }
-    });
+    const {success, attempts} = await insertAutoRejectScript();
+    console.log(success, attempts);
+    if (success) {
+        await UpdateChromeStorageNumber("bannerDeclined",1);
+        console.log("Successfully removed banner!");
+    }
+    await UpdateChromeStorageNumber("bannerAttempts", attempts);
 })
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

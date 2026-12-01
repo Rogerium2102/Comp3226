@@ -21,7 +21,7 @@ function App() {
   }, [darkMode]);
   return (
     <div className='w-[700px] min-h-[500px] bg-white text-gray-900 transition-colors'>
-      {currentPage === 'home' && <HomePage onNavigate={setCurrentPage} />}
+      {currentPage === 'home' && <HomePage onNavigate={setCurrentPage} darkMode={darkMode} />}
       {currentPage === 'cookies' && <CookiePage onBack={() => setCurrentPage('home')} />}
       {currentPage === 'settings' && <SettingsPage onBack={() => setCurrentPage('home')} darkMode={darkMode} setDarkMode={setDarkMode} />}
     </div>
