@@ -50,6 +50,8 @@ async function batchHandle(cookies, isWiping) {
  */
 export async function purgeCookie(cookie) {
     try {
+        if (!rateLimiter([cookie.name, cookie.domain])) return false; //Rate limited
+
         //Constructs separate cookie, prevents sending out unnecessary user details
         const cookieDetails = {
             name: cookie.name,
@@ -78,12 +80,14 @@ export async function purgeCookie(cookie) {
 }
 
 /**
- * //Wipes the value of a cookie to prevent it from tracking a user
+ * Wipes the value of a cookie to prevent it from tracking a user
  * @param {chrome.cookies.Cookie} cookie
  * @returns {Promise<Bool>}
  */
 export async function wipeCookie(cookie) {
     try {
+        if (!rateLimiter([cookie.name, cookie.domain])) return false;
+
         let cookieDetails = {...cookie}; //Creates shallow copy of cookie for editing
         getURL(cookieDetails);
         cookieDetails.value = "0"; //Wipes tracking value with truthy value
@@ -107,13 +111,40 @@ export async function wipeCookie(cookie) {
 }
 
 /**
- * //Deletes a specific tracker (HAS TO RUN IN EXTENSION WORLD)
+ * Deletes a specific tracker (HAS TO RUN IN EXTENSION WORLD)
  * @param {string} key - Tracker name to delete
  * @param {Bool} equals - Whether deleted trackers should be equal to or containing the input name
  * @param {Bool} blacklist - Whether deleted trackers should be inserted into the recycling bin
  * @returns {Promise<Bool>} - Success flag
  */
 export async function requestTrackerDeletion(key, equals = true, blacklist = true) {
+    try {
+        if (!rateLimiter(key)) return false;
+
+        const success = await messageIsolated("REQUEST_DELETION_TO_ISOLATED", {
+            datatype: "tracker",
+            key: key,
+            strict: equals
+        });
+
+        if (success && blacklist) await enterBlacklist(key, equals);
+
+        return success; 
+    } catch (err) {
+        console.error(`Failed to delete tracker ${key}:`, err);
+        return false;
+    }
+}
+
+/**
+ * Passes a message to ISOLATED world
+ * Has to be received by tabWorker.js and passed to MAIN
+ * HAS TO RUN IN EXTENSION WORLD
+ * @param {string} code - Message code to identify message by tabWorker.js
+ * @param {Dict} content - Message content that is directly passed through
+ * @returns {Promise<Bool>} - Success flag
+ */
+export async function messageIsolated(code, content = {}) {
     try {
         //Fetches tab
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -123,20 +154,75 @@ export async function requestTrackerDeletion(key, equals = true, blacklist = tru
         }
 
         //Sends response through tabWorker -> deleterInMainWrld
-        const response = await chrome.tabs.sendMessage(tab.id, {
-            type: "REQUEST_DELETION_TO_ISOLATED",
-            datatype: "tracker",
-            key: key,
-            strict: equals
-        });
+        const payload = { ...content, type: code}; //Shallow copy of content with code added, prevents permanent mutation of content
+        const response = await chrome.tabs.sendMessage(tab.id, payload);
 
-        const success = Boolean(response?.success) //Boolean(undefined) = false
-
-        if (success && blacklist) await enterBlacklist(key, equals);
-
-        return success; 
+        return Boolean(response?.success) //Boolean(undefined) = false
     } catch (err) {
-        console.error(`Failed to delete tracker ${key}:`, err);
+        console.log(`Failed to send ${code} with content: ${content}, to tabWorker.js: `, err);
         return false;
     }
+}
+
+
+let holder = {} //Dict{key : quantity} //Holds deleted keys and times deleted to check for repeated deletions
+let limitCalmer = null; //Interval to calm the rate limiter down to decrement values to prevent valid deletions from being forbidden
+const limitNum = 10; //Max limit until blocking repeated deletions
+const calmRate = 1000; //ms between
+
+/**
+ * Inputs a deletion and checks if it can be approved or needs to be denied
+ * @param {List | string} deletedObj - Unique identifying data input as either as a string or as a list of unique fields
+ * @returns {Bool} - Success flag
+ */
+export function rateLimiter(deletedObj) {
+    if (!holder) holder = {};
+
+    const key = typeof deletedObj === "string" ? deletedObj : deletedObj.join('-'); //Packs input data into unique string key
+
+    const recentDeletions = holder[key] ?? 0; //If value not found with key, defaults to 0 occurances
+    if (recentDeletions === limitNum) {
+        holder[key] = recentDeletions + 10; //Enforces wait until deletion retry
+        return false;
+
+    } else if (recentDeletions > limitNum) {
+        //Printing anything here could overwhelm browser
+        //console.warn(`Automatic deletion of tracker ${key} has been rate limited`);
+        return false;
+        
+    } else {
+        holder[key] = recentDeletions + 1;
+        return true;
+    }
+}
+
+/**
+ * Handles rate limiter by decrementing entries and printing statuses
+ * Needs to be called in background.js to establish listeners
+ * Creates a continous polling interval
+ */
+export function rateLimiterMaster() {
+    if (!holder) holder = {};
+    if (limitCalmer !== null) return; //Don't create duplicate intervals
+
+    limitCalmer = setInterval(() => {
+        for (const key in holder) {
+            holder[key] = holder[key] - 1;
+            if (holder[key] <= 0) delete holder[key]; //Cleans empty keys
+        }
+    }, calmRate);
+}
+
+/**
+ * Returns all currently rate limited keys
+ * @returns {List[String]}
+ */
+export function checkRateLimiter() {
+    if (!holder) return;
+
+    const limited = [];
+    for (const key in holder) {
+        if (holder[key] >= limitNum) limited.push(key);
+    }
+    return limited;
 }
