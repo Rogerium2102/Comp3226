@@ -136,7 +136,7 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                     className=""
                     onClick={() => {onNavigate('cookies')}}
                     >
-                    <Cookie/>
+                    <span>COOKIE LIST</span>
                 </button>
             </div>
         </div>
