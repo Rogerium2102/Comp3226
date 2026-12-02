@@ -7,7 +7,6 @@ import { getAllCookies, invalidateCache } from "../Storage/CookieHandler.js";
 const tabState = new Map();
 let valueMap = new Map(); // mapt cookie value to the cookie
 let rebuildTimer;
-const list = m.get(c.value) ?? [];
 const timers = new Map();
 const FILTER = { urls: ["<all_urls>"] }; //make listener work for every url
 

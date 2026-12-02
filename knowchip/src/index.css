@@ -47,6 +47,7 @@
   background-color: #475b78 !important;
 }
 
-.dark .hover\:bg-gray-300:hover {
+.dark .hover\:bg-gray-300:hover,
+.dark .hover\:bg-gray-400:hover {
     background-color: #677c9c !important;
 }

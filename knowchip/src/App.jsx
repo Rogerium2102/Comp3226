@@ -4,6 +4,7 @@ import './App.css'
 import { HomePage } from './code/HomePage.jsx';
 import { CookiePage } from './code/CookiePage.jsx';
 import { SettingsPage } from './code/SettingsPage.jsx';
+import { TrackerGraph } from './code/TrackerGraph.jsx';
 function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [darkMode, setDarkMode] = useState(() => {
@@ -23,6 +24,7 @@ function App() {
     <div className='w-[700px] min-h-[500px] bg-white text-gray-900 transition-colors'>
       {currentPage === 'home' && <HomePage onNavigate={setCurrentPage} darkMode={darkMode} />}
       {currentPage === 'cookies' && <CookiePage onBack={() => setCurrentPage('home')} />}
+      {currentPage === 'graph' && <TrackerGraph onBack={() => setCurrentPage('home')} />}
       {currentPage === 'settings' && <SettingsPage onBack={() => setCurrentPage('home')} darkMode={darkMode} setDarkMode={setDarkMode} />}
     </div>
   );

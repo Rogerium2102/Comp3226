@@ -15,6 +15,7 @@ import {
 import logo from "../assets/CookieLogo.png"
 import '../index.css'
 import {useEffect, useState} from 'react'
+import { TrackerGraph } from "./TrackerGraph";
 
 export function HomePage({ onNavigate, darkMode }) {
     const [activeTab, setActiveTab] = useState('cookies');
@@ -51,6 +52,7 @@ export function HomePage({ onNavigate, darkMode }) {
                     className="w-8 h-8 rounded-lg bg-gray-300 hover:bg-gray-200 border border-gray-200 text-gray-300 hover:text-gray-100 inline-flex items-center justify-center cursor-pointer transition">
                     <Settings className="w-4 h-4"/>
                 </button>
+
             </header>
             {/* Scrollable Section Viewport */}
             <main className="flex-1 overflow-y-auto p-4">
@@ -209,9 +211,8 @@ function PrivacySection({ onSwitchTab }) {
                     label="Number of attempts at removing banners"
                 />
             </div>
-            {/* Right */}
+            <TrackerGraph></TrackerGraph>
             <div className="min-w-0">
-
             </div>
         </div>
     )
@@ -343,6 +344,7 @@ function DisplayList({
                 })}
             </ul>
         )}
+
     </div>
     );
 }

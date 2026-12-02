@@ -29,7 +29,7 @@ export function CookiePage({ onBack }){
 
     console.log(cookies)
     return(
-      <div className="container px-2 py-6 mx-auto">
+      <div className="container px-2 py-6 mx-auto bg-gray-50">
         <button className="bg-gray-200 w-7 h-7 rounded hover:bg-gray-300 cursor-pointer items-center justify-center inline-flex"
               type="button" onClick={() => onBack()}>
                 <img src="/back.png" alt={"back"} className="w-6 h-auto block"></img>
@@ -37,7 +37,7 @@ export function CookiePage({ onBack }){
         <div className="text-center">
           <h1 className="text-lg text-black">Your Cookies</h1>
         </div>
-          <div className="space-y-2">
+          <div className="space-y-2 space-x-2">
               <button className="bg-blue-200 text-white w-7 h-7 rounded hover:bg-blue-300 cursor-pointer items-center justify-center inline-flex"
               type="button" onClick={()=>{setOpen(true);}}>
                 <img src="/info.png" alt={"info"} className="w-6 h-auto block"></img>
@@ -52,7 +52,7 @@ export function CookiePage({ onBack }){
                     <table className="w-full divide-y divide-x divide-gray-200 text-sm text-left py-2 gap-4">
                       <thead>
                         <tr>
-                          <th className="bg-amber-100 text-amber-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                          <th className="bg-gray-100 text-amber-800 text-xs px-1.5 py-0.5 rounded font-medium">
                               HttpOnly</th>
                           <th className="bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded font-medium">
                               Secure</th>
@@ -96,11 +96,11 @@ export function CookiePage({ onBack }){
                   </div>
                 </div>
                 )}
-              <button type="button" className="bg-green-400 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-500 items-center justify-center inline-flex" 
+              <button type="button" className="bg-green-300 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-400 items-center justify-center inline-flex" 
               onClick={() =>{loadCookies()}}>
                 <img src="/refresh.png" alt={"refresh"} className="w-6 h-auto block"></img>
               </button>
-              <button type="button" className="bg-red-400 text-white w-7 h-7 cursor-pointer rounded hover:bg-red-500 items-center justify-center inline-flex" 
+              <button type="button" className="bg-red-300 text-white w-7 h-7 cursor-pointer rounded hover:bg-red-400 items-center justify-center inline-flex" 
               onClick={()=> {purgeCookies(filteredCookies.filter((c) => !c.session)); loadCookies()}}>
                 <img src="/bin.png" alt={"bin"} className="w-6 h-auto block"></img>
               </button>
@@ -159,7 +159,7 @@ export function CookiePage({ onBack }){
                           e.stopPropagation();
                           purgeCookie(cookie)
                           loadCookies();
-                          }}  type="button" className="bg-yellow-400 cursor-pointer image-button rounded hover:bg-yellow-500 w-7 h-7">
+                          }}  type="button" className="bg-gray-300 cursor-pointer image-button rounded hover:bg-gray-400 w-7 h-7">
                           <img src="/delete.png" alt={"delete"} className="w-50 h-auto"></img>
                         </button>
                         {/* <button onClick={(e)=> {

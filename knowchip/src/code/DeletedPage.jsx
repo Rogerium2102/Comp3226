@@ -40,7 +40,7 @@ export function DeletedPage({ onBack }){
           <h1 className="text-lg text-black">Deleted Cookies</h1>
         </div>
           <div className="space-y-2">
-              <button type="button" className="bg-green-400 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-500 items-center justify-center inline-flex" 
+              <button type="button" className="bg-green-300 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-400 items-center justify-center inline-flex" 
               onClick={() =>{loadDeleted()}}>
                 <img src="/refresh.png" alt={"refresh"} className="w-6 h-auto block"></img>
               </button>

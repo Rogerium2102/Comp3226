@@ -1,6 +1,7 @@
 import {insertAutoRejectScript, insertFileInCurrentTab, insertCommsScript} from "./tabWorker.js"
 import { store, checkBin, checkBlacklist, enterBlacklist } from "../deletion/recyclingBin.js";
 import { rateLimiter, rateLimiterMaster } from "../deletion/deleterInExtWrld.js";
+import "./tracking.js"
 
 console.log("Cookie rejected\nEverything's fine. Don't worry.");
 
@@ -65,7 +66,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 sendResponse({status: 0}); //No match found
             })();
             return true;
-        
+        case "GET_TRACKING_CHAINS": 
+            (async () => {
+                const key = `chains_${message.tabId}`;
+                const data = await chrome.storage.session.get(key);
+                sendResponse(data);
+            })();
+            return true;
         case "BLACKLIST_TRACKER_TO_EXTENSION":
             enterBlacklist(message.key, false);
             break;
