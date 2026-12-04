@@ -11,7 +11,9 @@
     "storage",
     "scripting",
     "activeTab",
-    "webRequest"
+    "webRequest",
+    "privacy",
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"
