@@ -1,5 +1,5 @@
 import { getAllCookies, invalidateCache } from "../Storage/CookieHandler.js";
-
+import { getDomain, getHostname } from "tldts";
 // tabId, { site, thirdParties i.e the set of domains contacted,
 //  chains:Map(requestId, domains),
 //  leaks (cookie values found in request url), 
@@ -7,42 +7,39 @@ import { getAllCookies, invalidateCache } from "../Storage/CookieHandler.js";
 const tabState = new Map();
 let valueMap = new Map(); // mapt cookie value to the cookie
 let rebuildTimer;
-const list = m.get(c.value) ?? [];
 const timers = new Map();
 const FILTER = { urls: ["<all_urls>"] }; //make listener work for every url
+const knownThirdParties = new Set();
+const visitedSites = new Set();
+let saveTimer;
 
-export function getRootDomain(input){
-    try {
-    // Prepend protocol if missing so new URL() parses bare hostnames
-    const normalised = /^https?:\/\//i.test(input.trim())
-      ? input.trim()
-      : `https://${input.trim()}`;
+// domains and known thirdparties
+export const ready = chrome.storage.local
+  .get(["knownThirdParties", "visitedSites"])
+  .then((r) => {
+    r.knownThirdParties?.forEach((d) => knownThirdParties.add(d));
+    r.visitedSites?.forEach((d) => visitedSites.add(d));
+  });
 
-    const { hostname } = new URL(normalised);
 
-    // Return localhost or IPv4 addresses not changed
-    if (hostname === 'localhost' || /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname)) {
-      return hostname;
-    }
+function persist() {
+  // as to not constantly write to storage
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => chrome.storage.local.set({
+    knownThirdParties: [...knownThirdParties],
+    visitedSites: [...visitedSites],
+  }), 1000);
+}
 
-    //splits the parts of the url
-    const parts = hostname.toLowerCase().split('.');
-    if (parts.length <= 2) return hostname;
+//if its known to be a third party AND its not the domain of any visited websites
+export function isPurgeable(domain) {
+  return knownThirdParties.has(domain) && !visitedSites.has(domain);
+}
 
-    // Account for common multi-part TLDs
-    const multiPartTlds = new Set([
-      'co.uk', 'org.uk', 'gov.uk', 'ac.uk',
-      'com.au', 'net.au', 'co.jp', 'co.nz', 'com.br'
-    ]);
-
-    // bridges the seperated suffixes
-    const lastTwo = parts.slice(-2).join('.');
-    return multiPartTlds.has(lastTwo)
-      ? parts.slice(-3).join('.')
-      : lastTwo;
-  } catch {
-    return null;
-  }
+// gets the root
+export function getRootDomain(input) {
+  if (!input) return null;
+  return getDomain(input) ?? getHostname(input) ?? null; // localhost / IPs fall back to the hostname
 }
 
 function getState(tabId, url) {
@@ -94,15 +91,23 @@ chrome.cookies.onChanged.addListener(() => { // whenever a cookie gets added
 chrome.webRequest.onBeforeRequest.addListener((d) => {
     if(d.tabId < 0) return; // a request not from a main tab ignored
     if(d.type === "main_frame"){
-        tabState.delete(d.tabId);
-        getState(d.tabId, d.url)
-        return;
+      const root = getRootDomain(d.url);
+      if(root){
+        // gets the current tab and adds to visited sites
+        visitedSites.add(root); 
+        persist();
+      }
+      tabState.delete(d.tabId);
+      getState(d.tabId, d.url)
+      return;
     } // new page so refresh the tabstate for the current one
 
     const s = getState(d.tabId, d.initiator ?? d.documentUrl ?? d.url); // tries to get the origin of the request
     const target = getRootDomain(d.url);
     if(!target || target === s.site) return; // ignoring the first party or if it cannot be parsed
     s.thirdParties.add(target); // adds domain to the set
+    knownThirdParties.add(target);
+    persist();
     s.chains.set(d.requestId, [s.site, target]); // start of the chain
 
     for (const [param, value] of new URL(d.url).searchParams){//looping over query params
@@ -117,6 +122,14 @@ chrome.webRequest.onBeforeRequest.addListener((d) => {
 
 chrome.webRequest.onBeforeRedirect.addListener((d) => {
     //looks up the chain for this request
+  if (d.type === "main_frame") {
+    const r = getRootDomain(d.redirectUrl);
+    if(r){ 
+      // hops count as a visites (so google isnt treated like a hacker)
+      visitedSites.add(r);
+      persist(); 
+    }
+  }
   const s = tabState.get(d.tabId);
   const chain = s?.chains.get(d.requestId);
   if (!chain) return;

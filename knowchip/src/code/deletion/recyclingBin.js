@@ -39,7 +39,6 @@ export async function getTrackers() {
  * @returns {Promise<Bool>} - If cookie/tracker was successfully revived
  */
 export async function regen(idx, isCookie, wiped = false) {
-    await loadBins();
     try {
         const entry = await get(idx, isCookie, wiped, false); //Doesn't delete cookie until regen success
         if (!entry) {
@@ -47,8 +46,7 @@ export async function regen(idx, isCookie, wiped = false) {
             return false;
         }
 
-        const { key, selectedBin } = getKeys(isCookie, wiped);
-        await removeEntry(idx, key, selectedBin); //Removes entry from bin to prevent it from being auto deleted again
+        await deleteFromBin(idx, isCookie, wiped); //Removes entry from bin to prevent it from being auto deleted again
 
         if (isCookie) {
             if (!entry.url) getURL(entry); //Cookies are required to be set with a URL
@@ -63,6 +61,29 @@ export async function regen(idx, isCookie, wiped = false) {
         console.error(`Error regenerating cookie/tracker at index ${idx}: ${err}`);
         return false;
     }
+}
+
+/**
+ * Deletes an entry from the appropriate bin
+ * @param {Number} idx - Index of the entry to delete
+ * @param {Bool} isCookie - Whether the entry is a cookie or a tracker
+ * @param {Bool} wiped - Whether the entry is from the wipe bin or delete bin
+ * @returns {Promise<Bool>} - Success status
+ */
+export async function deleteFromBin(idx, isCookie, wiped = false) {
+    await loadBins();
+    const { key, selectedBin } = getKeys(isCookie, wiped);
+    return await removeEntry(idx, key, selectedBin);
+}
+
+/**
+ * Deletes an exact string from the blacklist
+ * @param {Number} idx - Index of the string to delete
+ * @returns {Promise<Bool>} - Match in blacklist
+ */
+export async function delFromBlacklist(idx) {
+    if (blacklist === null) await loadBins();
+    return removeEntry(idx, "blacklist", blacklist);
 }
 
 /**
@@ -404,7 +425,7 @@ function getKeys(isCookie, wiped) {
 /**
  * Removes a cookie/tracker from memory and local storage
  * @param {int} idx
- * @param {string} key
+ * @param {string} key - Storage key to delete from
  * @param {List[Dict]} selectedBin
  * @returns {Promise<Bool>} - Success flag
  */

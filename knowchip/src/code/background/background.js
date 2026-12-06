@@ -1,7 +1,8 @@
 import {insertAutoRejectScript, insertFileInCurrentTab, insertCommsScript} from "./tabWorker.js"
 import { store, checkBin, checkBlacklist, enterBlacklist } from "../deletion/recyclingBin.js";
 import { rateLimiter, rateLimiterMaster } from "../deletion/deleterInExtWrld.js";
-
+import "./tracking.js"
+import { setBlockThirdParty, getBlockThirdParty} from "./thirdParty.js"
 console.log("Cookie rejected\nEverything's fine. Don't worry.");
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -32,6 +33,12 @@ chrome.tabs.onUpdated.addListener( async (id, changeInfo, tab) => {
     }
     await UpdateChromeStorageNumber("bannerAttempts", attempts);
 })
+
+// sets blockingthirdparty to true
+chrome.runtime.onInstalled.addListener(async () => {
+  const { blockThirdParty } = await chrome.storage.local.get("blockThirdParty");
+  if (blockThirdParty === undefined) await setBlockThirdParty(true); // only on first install; respects a later "off"
+});
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     switch (message.type) {
@@ -65,7 +72,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 sendResponse({status: 0}); //No match found
             })();
             return true;
-        
+        case "GET_TRACKING_CHAINS": 
+            (async () => {
+                const key = `chains_${message.tabId}`;
+                const data = await chrome.storage.session.get(key);
+                sendResponse(data);
+            })();
+            return true;
+        case "SET_BLOCK_THIRD_PARTY":
+            if (sender.tab) break;
+            (async () => { sendResponse({ success: await setBlockThirdParty(message.block) }); })();
+            return true;
+
+        case "GET_BLOCK_THIRD_PARTY":
+            if (sender.tab) break;
+            (async () => { sendResponse({ block: await getBlockThirdParty() }); })();
+            return true;
         case "BLACKLIST_TRACKER_TO_EXTENSION":
             enterBlacklist(message.key, false);
             break;

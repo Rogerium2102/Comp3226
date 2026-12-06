@@ -44,7 +44,7 @@ export function CookiePage({ onBack }){
     }
     console.log(cookies);
     return(
-      <div className="container px-2 py-6 mx-auto">
+      <div className="container px-2 py-6 mx-auto bg-gray-50">
         <button className="bg-gray-200 w-7 h-7 rounded hover:bg-gray-300 cursor-pointer items-center justify-center inline-flex"
               type="button" onClick={() => onBack()}>
                 <ArrowLeft className="w-6 h-auto block"/>
@@ -52,7 +52,7 @@ export function CookiePage({ onBack }){
         <div className="text-center">
           <h1 className="text-lg text-black">Your Cookies</h1>
         </div>
-          <div className="space-y-2">
+          <div className="space-y-2 space-x-2">
               <button className="bg-blue-200 text-white w-7 h-7 rounded hover:bg-blue-300 cursor-pointer items-center justify-center inline-flex"
               type="button" onClick={()=>{setOpen(true);}}>
                 <Info className="w-6 h-auto block"/>
@@ -67,15 +67,15 @@ export function CookiePage({ onBack }){
                     <table className="w-full divide-y divide-x divide-gray-200 text-sm text-left py-2 gap-4">
                       <thead>
                         <tr>
-                          <th className="bg-amber-100 text-amber-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                          <th className="bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               HttpOnly</th>
-                          <th className="bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                          <th className="bg-emerald-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               Secure</th>
-                          <th className="bg-purple-100 text-purple-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                          <th className="bg-purple-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                             Samesite</th>
-                          <th className="bg-pink-100 text-pink-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                          <th className="bg-pink-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               HostOnly</th>
-                          <th className="bg-blue-100 text-blue-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                          <th className="bg-blue-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               Session</th>
                         </tr>
                       </thead>
@@ -220,8 +220,8 @@ export function CookiePage({ onBack }){
                           e.stopPropagation();
                           purgeCookie(cookie)
                           loadCookies();
-                          }}  type="button" className="bg-yellow-400 cursor-pointer image-button rounded hover:bg-yellow-500 w-7 h-7">
-                          <X className="w-50 h-auto"/>
+                          }}  type="button" className="bg-gray-300 cursor-pointer image-button rounded hover:bg-gray-400 w-7 h-7">
+                          <img src="/delete.png" alt={"delete"} className="w-50 h-auto"></img>
                         </button>
                         {/* <button onClick={(e)=> {
                           e.stopPropagation();
@@ -241,27 +241,27 @@ export function CookiePage({ onBack }){
                     <td className="px-2 py-2 truncate">
                       <div className="flex gap-1">
                           {cookie.httpOnly && (
-                            <span className="bg-amber-100 text-amber-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-amber-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               HttpOnly
                             </span>
                           )}
                           {cookie.secure && (
-                            <span className="bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-emerald-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               Secure
                             </span>
                           )}
                           {cookie.sameSite && (
-                            <span className="bg-purple-100 text-purple-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-purple-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               {cookie.sameSite}
                             </span>
                           )}
                           {cookie.session && (
-                            <span className="bg-blue-100 text-blue-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-blue-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               Session
                             </span>
                           )}
                           {cookie.hostOnly && (
-                            <span className="bg-pink-100 text-pink-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-pink-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               HostOnly
                             </span>
                           )}
