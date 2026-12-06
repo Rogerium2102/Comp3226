@@ -11,19 +11,21 @@ import {
     Clock,
     ShieldX,
     Sigma,
+    Timer,
 } from "lucide-react";
 import logo from "../assets/CookieLogo.png"
 import '../index.css'
 import {useEffect, useState} from 'react'
+import {rateLimiterCount} from './deletion/deleterInExtWrld.js'
 import { TrackerGraph } from "./TrackerGraph";
 
 export function HomePage({ onNavigate, darkMode }) {
     const [activeTab, setActiveTab] = useState('cookies');
 
     const tabs = [
-        {id: 'cookies', label: 'Cookies', icon: Cookie},
-        {id: 'storage', label: 'Storage', icon: Database},
-        {id: 'privacy', label: 'Privacy', icon: UserLock},
+        {id: 'cookies', label: 'Cookies', icon: Cookie, Component: CookiesSection},
+        {id: 'storage', label: 'Storage', icon: Database, Component: StorageSection},
+        {id: 'privacy', label: 'Privacy', icon: UserLock, Component: PrivacySection},
     ]
 
     return(
@@ -31,10 +33,10 @@ export function HomePage({ onNavigate, darkMode }) {
             {/* Header */}
             <header className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-gray-500/15 border border-gray-500/30 flex items-center justify-center text-gray-400">
+                    <div className="w-8 h-8 rounded-xl bg-gray-500/15 border border-gray-500/30 flex items-center justify-center text-gray-600">
                         <ShieldCheck className="w-4 h-4"/>
                     </div>
-                        <h1 className="text-sm font-semibold tracking-tight text-gray-100 leading-none inline-flex items-center">
+                        <h1 className="text-sm font-semibold tracking-tight text-gray-800 leading-none inline-flex items-center">
                             <span>KN</span>
                             <img
                                 src={logo}
@@ -49,18 +51,26 @@ export function HomePage({ onNavigate, darkMode }) {
                     title="Settings"
                     aria-label="Settings"
                     onClick={() => onNavigate('settings')}
-                    className="w-8 h-8 rounded-lg bg-gray-300 hover:bg-gray-200 border border-gray-200 text-gray-300 hover:text-gray-100 inline-flex items-center justify-center cursor-pointer transition">
+                    className="w-8 h-8 rounded-lg bg-gray-200 hover:bg-gray-300 border border-gray-300 text-gray-700 hover:text-gray-900 inline-flex items-center justify-center cursor-pointer transition">
                     <Settings className="w-4 h-4"/>
                 </button>
 
             </header>
             {/* Scrollable Section Viewport */}
-            <main className="flex-1 overflow-y-auto p-4">
-                {activeTab === 'cookies' && (
-                    <CookiesSection onSwitchTab={setActiveTab} onNavigate={onNavigate} />
-                )}
-                {activeTab === 'storage' && <StorageSection />}
-                {activeTab === 'privacy' && <PrivacySection />}
+            <main className="flex-1 overflow-y-auto p-4 grid">
+                {tabs.map(({ id, Component}) => {
+                    const isActive = activeTab === id;
+                    return (
+                        <div
+                            key={id}
+                            aria-hidden={!isActive}
+                            className={`col-start-1 row-start-1 ${
+                                isActive ? 'visible' : 'invisible pointer-events-none'
+                            }`}>
+                            <Component onSwitchTab={setActiveTab} onNavigate={onNavigate} />
+                        </div>
+                    )
+                })}
             </main>
 
             {/* Tab Bar */}
@@ -76,7 +86,9 @@ export function HomePage({ onNavigate, darkMode }) {
                             onClick={() => setActiveTab(id)}
                             aria-current={isActive ? 'page' : undefined}
                             className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-medium cursor-pointer transition ${
-                                isActive ? 'bg-gray-500/15 text-gray-400' : 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/50'}
+                                isActive 
+                                    ? 'bg-white text-gray-900 shadow-xs' 
+                                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-300/60'}
                                 `}>
                             <Icon className={`w-4 h-4 ${isActive ? 'text-gray-400' : ''}`} />
                             <span>{label}</span>
@@ -92,9 +104,9 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
     const [stats] = useChromeStorage({
         cookiesRemoved: 0,
         trackersFound: 0,
-        trackersRemoved: 0,
         blacklist: []
-    })
+    });
+    const rateLimitedCount = rateLimiterCount();
     const names = stats.blacklist.map(([name, etc]) => name);
     return (
         <div className="min-w-0">
@@ -108,17 +120,17 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                         label="Number of trackers found"
                         />
                     <PlaceAltTab
-                        title="Trackers removed"
-                        icon={Trash2}
-                        value={stats.trackersRemoved}
-                        label="Number of trackers removed"
-                        />
-                    <PlaceAltTab
                         title="Cookies Removed"
                         icon={Cookie}
                         value={stats.cookiesRemoved}
                         label="Number of cookies removed"
                         />
+                    <PlaceAltTab
+                        title="Rate limited count"
+                        icon={Timer}
+                        value={rateLimitedCount}
+                        label="Number of rate limited cookies"
+                    />
                 </div>
                 {/* Right */}
                 <div className="min-w-0">
@@ -133,19 +145,35 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                         />
                 </div>
             </div>
-            <div className="flex flex-col gap-2">
-                <button
-                    className=""
-                    onClick={() => {onNavigate('cookies')}}
-                    >
-                    <span>COOKIE LIST</span>
-                </button>
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+                <div className="flex flex-col items-center gap-2 mt-2.5">
+                    <span
+                        className="text-gray-800"
+                    >Detailed report:</span>
+                    <button
+                        className="w-8 h-8 rounded-lg bg-gray-200 hover:bg-gray-300 border border-gray-300 text-gray-700 hover:text-gray-900 inline-flex items-center justify-center cursor-pointer transition"
+                        onClick={() => {onNavigate('cookies')}}
+                        >
+                        <Cookie/>
+                    </button>
+                </div>
+                <div className="flex flex-col items-center gap-2 mt-2.5">
+                    <span
+                        className="text-gray-800"
+                    >Deleted Cookies:</span>
+                    <button
+                        className="w-8 h-8 rounded-lg bg-gray-200 hover:bg-gray-300 border border-gray-300 text-gray-700 hover:text-gray-900 inline-flex items-center justify-center cursor-pointer transition"
+                        onClick={() => {onNavigate('deleted')}}
+                        >
+                        <Trash2/>
+                    </button>
+                </div>
             </div>
         </div>
     )
 }
 
-function StorageSection({ onSwitchTab }) {
+function StorageSection({ onSwitchTab, onNavigate }) {
     const [stats] = useChromeStorage({
         scansConducted: 0,
         trackersFoundScans: 0,
@@ -154,36 +182,38 @@ function StorageSection({ onSwitchTab }) {
     const lastScanHrs = stats.sinceLastScan / 3600;
     const tabStorageList = []
     return (
-        <div className="grid grid-cols-2 gap-2.5 w-full">
-            {/* Left */}
-            <div className="min-w-0 flex flex-col gap-2">
-                <PlaceAltTab
-                    title="Storage scans"
-                    icon={Search}
-                    value={stats.scansConducted}
-                    label="Number of scans"
-                />
-                <PlaceAltTab
-                    title="Trackers Found"
-                    icon={MapPin}
-                    value={stats.trackersFoundScans}
-                    label="Number of trackers found during scans"
-                />
-                <PlaceAltTab
-                    title="Time since last scan"
-                    icon={Clock}
-                    value={lastScanHrs}
-                    label="Time since last scan (hrs)"
-                />
-            </div>
-            {/* Right */}
-            <div className="min-w-0">
-                <DisplayList
-                    items={tabStorageList}
-                    onSelect={(item, index) => {}}
-                    onRemove=""
-                    title="Current tab storage"
+        <div className="min-w-0">
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+                {/* Left */}
+                <div className="min-w-0 flex flex-col gap-2">
+                    <PlaceAltTab
+                        title="Storage scans"
+                        icon={Search}
+                        value={stats.scansConducted}
+                        label="Number of scans"
                     />
+                    <PlaceAltTab
+                        title="Trackers Found"
+                        icon={MapPin}
+                        value={stats.trackersFoundScans}
+                        label="Number of trackers found during scans"
+                    />
+                    <PlaceAltTab
+                        title="Time since last scan"
+                        icon={Clock}
+                        value={lastScanHrs}
+                        label="Time since last scan (hrs)"
+                    />
+                </div>
+                {/* Right */}
+                <div className="min-w-0">
+                    <DisplayList
+                        items={tabStorageList}
+                        onSelect={(item, index) => {}}
+                        onRemove=""
+                        title="Current tab storage"
+                        />
+                </div>
             </div>
         </div>
     )
@@ -217,6 +247,7 @@ function PrivacySection({ onSwitchTab }) {
         </div>
     )
 }
+
 
 function PlaceAltTab({
     title,
@@ -353,14 +384,19 @@ function removeFromList(list, indexToRemove) {
     return list.filter((_, index) => index !== indexToRemove);
 }
 
-function useChromeStorage(defaults) {
+function useChromeStorage(defaults, session = false) {
     const [values, setValues] = useState(defaults);
     useEffect(() => {
         if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-
-        chrome.storage.local.get(defaults).then((data) => {
-            setValues((prev) => ({...prev, ...data}));
-        });
+        if (session) {
+            chrome.storage.session.get(defaults).then((data) => {
+                setValues((prev) => ({...prev, ...data }));
+            });
+        } else {
+            chrome.storage.local.get(defaults).then((data) => {
+                setValues((prev) => ({...prev, ...data}));
+            });
+        }
 
         const keys = Object.keys(defaults);
         const handleChange = (changes, areaName) => {
@@ -387,10 +423,16 @@ function useChromeStorage(defaults) {
     return [values, setValues];
 }
 
-function setChromeStorage(keys, values) {
+function setChromeStorage(keys, values, session = false) {
     if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
 
-    chrome.storage.local.set({
-        [keys]: [values],
-    });
+    if (session) {
+        chrome.storage.session.set({
+            [keys]: values,
+        });
+    } else {
+        chrome.storage.local.set({
+            [keys]: values,
+        });
+    }
 }

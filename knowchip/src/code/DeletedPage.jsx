@@ -2,6 +2,9 @@ import { getAllCookies, invalidateCache } from "./Storage/CookieHandler";
 import { useState, useEffect, Fragment } from 'react';
 import { purgeCookies, purgeCookie} from "./deletion/deleterInExtWrld";
 import { getDeleted } from "./deletion/recyclingBin";
+import {
+    ArrowLeft,
+} from 'lucide-react';
 // import { purgeCookie, wipeCookie } from "./deletion/cookieDeleter"
 
 export function DeletedPage({ onBack }){
@@ -34,7 +37,7 @@ export function DeletedPage({ onBack }){
       <div className="container px-2 py-6 mx-auto">
         <button className="bg-gray-200 w-7 h-7 rounded hover:bg-gray-300 cursor-pointer items-center justify-center inline-flex"
               type="button" onClick={() => onBack()}>
-                <img src="/back.png" alt={"back"} className="w-6 h-auto block"></img>
+                <ArrowLeft />
         </button>
         <div className="text-center">
           <h1 className="text-lg text-black">Deleted Cookies</h1>

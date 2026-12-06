@@ -234,4 +234,19 @@ export function checkRateLimiter(getItems = false) {
         }
         return limited;
     }
+    return limited;
+}
+
+/**
+ * Returns the number of currently rate limited keys
+ * @return {number}
+ */
+export function rateLimiterCount() {
+    if (!holder) return 0;
+    let count = 0;
+
+    for (const key in holder) {
+        if (holder[key] >= limitNum) count++;
+    }
+    return count;
 }

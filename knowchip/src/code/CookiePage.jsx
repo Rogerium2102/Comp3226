@@ -1,6 +1,14 @@
 import { getAllCookies, invalidateCache } from "./Storage/CookieHandler";
 import { useState, useEffect, Fragment } from 'react';
 import { purgeCookies, purgeCookie } from "./deletion/deleterInExtWrld";
+import {
+    TriangleExclamationPoint,
+    ArrowLeft,
+    Info,
+    RefreshCw,
+    X,
+    Trash2,
+} from 'lucide-react';
 // import { purgeCookie, wipeCookie } from "./deletion/cookieDeleter"
 
 export function CookiePage({ onBack }){
@@ -8,6 +16,7 @@ export function CookiePage({ onBack }){
     const [expandedKey, setExpandedKey] = useState("");
     const [open, setOpen] = useState(false);
     const [selectedDomain, setSelectedDomain] = useState("all");
+    const [confirmModal, setConfirmModal] = useState(null);
 
     const domains = [...new Set(cookies.map((c) => c.domain))].filter(Boolean);
 
@@ -25,14 +34,20 @@ export function CookiePage({ onBack }){
     }
     useEffect (() =>{
       loadCookies()
-    },[])
+    },[]);
 
-    console.log(cookies)
+    async function handleConfirm() {
+        if (!confirmModal) return;
+        await confirmModal.onConfirm();
+        setConfirmModal(null);
+        await loadCookies();
+    }
+    console.log(cookies);
     return(
       <div className="container px-2 py-6 mx-auto bg-gray-50">
         <button className="bg-gray-200 w-7 h-7 rounded hover:bg-gray-300 cursor-pointer items-center justify-center inline-flex"
               type="button" onClick={() => onBack()}>
-                <img src="/back.png" alt={"back"} className="w-6 h-auto block"></img>
+                <ArrowLeft className="w-6 h-auto block"/>
         </button>
         <div className="text-center">
           <h1 className="text-lg text-black">Your Cookies</h1>
@@ -40,7 +55,7 @@ export function CookiePage({ onBack }){
           <div className="space-y-2 space-x-2">
               <button className="bg-blue-200 text-white w-7 h-7 rounded hover:bg-blue-300 cursor-pointer items-center justify-center inline-flex"
               type="button" onClick={()=>{setOpen(true);}}>
-                <img src="/info.png" alt={"info"} className="w-6 h-auto block"></img>
+                <Info className="w-6 h-auto block"/>
               </button>
               {open && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
@@ -69,40 +84,86 @@ export function CookiePage({ onBack }){
                         <td>Blocks JavaScript from reading or modifying the cookie</td>
                         <td>Tells the browser to send the cookie only over encrypted connections (safer)</td>
                         <td>Controls whether a browser sends the cookie with cross-site requests. i.e requesting from a different website than your on</td>
-                        <td>Restrics the browser so it can only send this cookie to the host that set it</td>
+                        <td>Restricts the browser so it can only send this cookie to the host that set it</td>
                         <td>These are important and essential to interact with login features</td>
                       </tr>
                         </tbody>
                     </table>
                     <div className="flex gap-3">
                     <button type="button" className="bg-red-400 text-white w-7 h-7 rounded items-center justify-center inline-flex" >
-                      <img src="/bin.png" alt={"bin"} className="w-6 h-auto block"></img>
+                      <Trash2 className="w-6 h-auto block"/>
                     </button>    
                     <button type="button" className=" bg-red-400 image-button rounded w-7 h-7 items-center justify-center inline-flex">
-                        <img src="/delete.png" alt={"delete"} className="w-50 h-auto"></img>
+                        <X className="w-50 h-auto"/>
                     </button>
                       <p>Delete all cookies/ delete a cookie</p>
                     </div>
                     <div className="flex gap-3">
                     <button type="button" className="bg-green-400 text-white w-7 h-7 rounded items-center justify-center inline-flex" >
-                      <img src="/refresh.png" alt={"refresh"} className="w-6 h-auto block"></img>
+                      <RefreshCw className="w-6 h-auto block"/>
                     </button>
                     <p>This refreshes the table and presents all your current cookies</p>
                   </div>
                     <button className="bg-gray-200 text-white w-7 h-7 rounded hover:bg-gray-300 cursor-pointer items-center justify-center inline-flex"
                     type="button" onClick={() => setOpen(false)}>
-                      <img src="/back.png" alt={"back"} className="w-6 h-auto block"></img>
+
                     </button>
                   </div>
                 </div>
                 )}
-              <button type="button" className="bg-green-300 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-400 items-center justify-center inline-flex" 
+              {confirmModal && (
+                  <div
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+                      onClick={() => setConfirmModal(null)}
+                  >
+                      <div
+                          className="bg-white rounded-xl shadow-2xl max-w-sm w-full p-5 text-gray-800 space-y-4"
+                          onClick={(e) => e.stopPropagation()}
+                      >
+                          <h2
+                              className="text-red-600 font-bold text-base flex items-center gap-2"
+                              >
+                              <TriangleExclamationPoint
+                                  className="w-8 h-8 flex items-center gap-2"
+                              /> Confirm Deletion
+                          </h2>
+                          <p className="text-sm text-gray-600">
+                              {confirmModal.message}
+                          </p>
+                          <div className="flex justify-end gap-2 pt-2">
+                              <button
+                                  type="button"
+                                  onClick={() => setConfirmModal(null)}
+                                  className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-gray-100 rounded hover:bg-gray-200 cursor-pointer"
+                                  >
+                                  Cancel
+                              </button>
+                              <button
+                                  type="button"
+                                  onClick={handleConfirm}
+                                  className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-gray-100 rounded hover:bg-gray-200 cursor-pointer"
+                                  >
+                                  Confirm
+                              </button>
+                          </div>
+                      </div>
+                  </div>
+              )}
+              <button type="button" className="bg-green-400 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-500 items-center justify-center inline-flex" 
               onClick={() =>{loadCookies()}}>
-                <img src="/refresh.png" alt={"refresh"} className="w-6 h-auto block"></img>
+                <RefreshCw className="w-6 h-auto block"/>
               </button>
-              <button type="button" className="bg-red-300 text-white w-7 h-7 cursor-pointer rounded hover:bg-red-400 items-center justify-center inline-flex" 
-              onClick={()=> {purgeCookies(filteredCookies.filter((c) => !c.session)); loadCookies()}}>
-                <img src="/bin.png" alt={"bin"} className="w-6 h-auto block"></img>
+              <button type="button" className="bg-red-400 text-white w-7 h-7 cursor-pointer rounded hover:bg-red-500 items-center justify-center inline-flex" 
+              onClick={()=> {
+                const targetCookies = filteredCookies.filter((c) => !c.session);
+                if (targetCookies.length === 0) return;
+                const scopeText = selectedDomain === "all" ? "all domains": selectedDomain;
+                setConfirmModal({
+                    message: `Delete ${targetCookies.length} non-session cookie(s) for ${scopeText}? This may log you out or reset site preferences. Chrome may lag during this process.`,
+                    onConfirm: () => purgeCookies(targetCookies),
+                });
+              }}>
+                <Trash2 className="w-6 h-auto block"/>
               </button>
           <div>
           <div className="space-x-2">
