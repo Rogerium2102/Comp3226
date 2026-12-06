@@ -22,9 +22,9 @@ export function HomePage({ onNavigate, darkMode }) {
     const [activeTab, setActiveTab] = useState('cookies');
 
     const tabs = [
-        {id: 'cookies', label: 'Cookies', icon: Cookie},
-        {id: 'storage', label: 'Storage', icon: Database},
-        {id: 'privacy', label: 'Privacy', icon: UserLock},
+        {id: 'cookies', label: 'Cookies', icon: Cookie, Component: CookiesSection},
+        {id: 'storage', label: 'Storage', icon: Database, Component: StorageSection},
+        {id: 'privacy', label: 'Privacy', icon: UserLock, Component: PrivacySection},
     ]
 
     return(
@@ -55,13 +55,20 @@ export function HomePage({ onNavigate, darkMode }) {
                 </button>
             </header>
             {/* Scrollable Section Viewport */}
-            <main className="flex-1 overflow-y-auto p-4">
-                {activeTab === 'cookies' && (
-                    <CookiesSection onSwitchTab={setActiveTab} onNavigate={onNavigate} />
-                )}
-                {activeTab === 'storage' && (
-                    <StorageSection onSwitchTab={setActiveTab} onNavigate={onNavigate} />)}
-                {activeTab === 'privacy' && <PrivacySection />}
+            <main className="flex-1 overflow-y-auto p-4 grid">
+                {tabs.map(({ id, Component}) => {
+                    const isActive = activeTab === id;
+                    return (
+                        <div
+                            key={id}
+                            aria-hidden={!isActive}
+                            className={`col-start-1 row-start-1 ${
+                                isActive ? 'visible' : 'invisible pointer-events-none'
+                            }`}>
+                            <Component onSwitchTab={setActiveTab} onNavigate={onNavigate} />
+                        </div>
+                    )
+                })}
             </main>
 
             {/* Tab Bar */}
@@ -239,6 +246,7 @@ function PrivacySection({ onSwitchTab }) {
         </div>
     )
 }
+
 
 function PlaceAltTab({
     title,
