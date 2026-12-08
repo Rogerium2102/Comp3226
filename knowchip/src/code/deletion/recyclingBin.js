@@ -5,6 +5,19 @@ import { purgeCookie, wipeCookie, messageIsolated } from "./deleterInExtWrld.js"
 //Exported functions
 
 /**
+ * Returns dictionary of number of entries handled by deleter
+ * @returns {Dict}
+ */
+export function deletedCounts() {
+    return {
+        purged: deleteBin.length,       //Cookies deleted
+        wiped: wipeBin.length,          //Cookies wiped
+        trackers: trackerBin.length,    //Site trackers (from injected.js) deleted
+        blacklisted: blacklist.length   //Num of fields scanned against blacklist
+    };
+}
+
+/**
  * Outputs all deleted cookies
  * @returns {Promise<String[]>} - Array of deleted cookies
  */
@@ -32,6 +45,15 @@ export async function getTrackers() {
 }
 
 /**
+ * Outputs entire blacklist
+ * @returns {Promise<String[]>} - Array of banned tracker objects
+ */
+export async function getBlacklist() {
+    if (blacklist === null) await loadBins();
+    return blacklist;
+}
+
+/**
  * Regenerates a deleted cookie/tracker
  * @param {Number} idx - Index of the cookie/tracker to be regenerated
  * @param {Bool} isCookie - Whether a cookie or a tracker needs to be regened
@@ -54,7 +76,7 @@ export async function regen(idx, isCookie, wiped = false) {
             return Boolean(await chrome.cookies.set(entry)); //Returns status of cookie set
         } else {
             //Sends response through tabWorker -> deleterInMainWrld
-            return await messageIsolated("REQUEST_ADDITION_TO_ISOLATED", entry);
+            return await messageIsolated("REQUEST_ADDITION_TO_ISOLATED", true, entry);
             //If response is false then the tracker would be permanently lost in this method
         }
     } catch (err) {

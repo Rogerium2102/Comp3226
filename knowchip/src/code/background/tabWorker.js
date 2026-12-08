@@ -187,6 +187,28 @@ export async function insertCommsScript() {
                     );
 
                     return true;
+
+                case "FETCH_STORAGE_FROM_ISOLATED":
+                    //Creates listener for status response from MAIN
+                    const fetchListener = "FETCHED_STORAGE_TO_ISOLATED";
+                    function fetchHandler(event) {
+                        window.removeEventListener(fetchListener, fetchHandler);
+                        sendResponse({ data: event.detail.data });
+                    }
+                    window.addEventListener(fetchListener, fetchHandler);
+
+                    //Fired by getStorageData from cookieHandler.js
+                    //Fetches data from injected
+                    //Listens to MAIN for response
+                    window.dispatchEvent(
+                        new CustomEvent("FETCH_FROM_MAIN", {
+                            detail: {
+                                storeType: message.isSession
+                            }
+                        })
+                    );
+
+                    return true;
                 default:
                     break;
             }
@@ -218,6 +240,25 @@ export async function insertCommsScript() {
                     detail: {
                         key: trackerKey, //Used by scanTracker to verify same response
                         status: response?.status ?? -1 //Attempts check status of response, if not available then an error val is sent
+                    }
+                })
+            );
+        });
+
+        //Fired by importBins from deleterInMainWrld.js
+        //Passes it to background.js for response
+        //Sends response back to INJECTED world
+        window.addEventListener("GET_DATA_TO_ISOLATED", async (event) => {
+            const numOfBins = event.detail.size;
+            const response = await chrome.runtime.sendMessage({
+                type: "GET_DATA_TO_EXTENSION",
+                size: numOfBins
+            });
+
+            window.dispatchEvent(
+                new CustomEvent("STORAGE_DATA_TO_MAIN", {
+                    detail: {
+                        data: response?.data
                     }
                 })
             );

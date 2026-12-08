@@ -1,3 +1,4 @@
+import { messageIsolated } from '../deletion/deleterInExtWrld.js';
 
 async function getAllCookiesInternal() {
     try {
@@ -93,12 +94,31 @@ export async function getCookiesByPredicate(predicate) {
 
 /**
  * Gets local site data
- * @returns {Dict[String, String]} - Returns key value pairs from local storage
+ * @returns {Promise<Dict[String, String]>} - Returns key value pairs from local storage
  */
-export async function getLocalData() {}
+export async function getLocalData() {
+    return await getStorageData(false);
+}
 
 /**
  * Gets session site data
- * @returns {Dict[String, String]} - Returns key value pairs from sessions storage
+ * @returns {Promise<Dict[String, String]>} - Returns key value pairs from sessions storage
  */
-export async function getSessionData() {}
+export async function getSessionData() {
+    return await getStorageData(true);
+}
+
+/**
+ * Generalises storage retrieval
+ * @param {Boolean} isSession 
+ * @returns {Promise<Dict>}
+ */
+export async function getStorageData(isSession) {
+    try {
+        const response = await messageIsolated("FETCH_STORAGE_FROM_ISOLATED", false, {isSession});
+        return response?.data ?? {};
+    } catch (err) {
+        console.error(`Fetching ${isSession ? "Session" : "Local"} storage data failed: `, err);
+        return {};
+    }
+}

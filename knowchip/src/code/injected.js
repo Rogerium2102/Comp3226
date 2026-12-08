@@ -1,4 +1,4 @@
-import { purgeTracker, scanTracker } from "./deletion/deleterInMainWrld";
+import { purgeTracker, scanTracker, importBins } from "./deletion/deleterInMainWrld";
 
 /**
  * Wrapper function for easy injection into a page. When page is loaded this script will immediately run.
@@ -6,6 +6,10 @@ import { purgeTracker, scanTracker } from "./deletion/deleterInMainWrld";
 (function () {
     if (window.injectorLoaded) return;
     window.injectorLoaded = true;
+
+    //Local storages to prevent having to do world round calls each check
+    let MAINTrackerBin = [];
+    let MAINBlacklist = [];
 
     const cookiePatterns = [
         /session[-_]?id/i,
@@ -40,8 +44,8 @@ import { purgeTracker, scanTracker } from "./deletion/deleterInMainWrld";
      * @param value
      * @returns {Bool} - Whether the data isn't a tracker
      */
-    async function fireSuspiciousStorageEvent(type, action, key, value) {
-        if (await scanTracker(key)) return false; //Prevents tracker from spawning if found in blacklist/bin
+    function fireSuspiciousStorageEvent(type, action, key, value) {
+        if (scanTracker(MAINTrackerBin, MAINBlacklist, key)) return false; //Prevents tracker from spawning if found in blacklist/bin
 
         if (isPairProbablyTrackingCookie(key, value)) {
             console.warn(`[] ${type}.${action} detected a potential tracking cookie`);
@@ -58,9 +62,9 @@ import { purgeTracker, scanTracker } from "./deletion/deleterInMainWrld";
     }
 
     const originalSetItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = async function (key, value) {
-        const storageType = this === window.localStorage ? 'localStorage' : 'sessionStorage';
-        if (await fireSuspiciousStorageEvent(storageType, 'setItem', key, value)) {
+    Storage.prototype.setItem = function (key, value) {
+        const storageType = this === localStorageProxy ? 'localStorage' : 'sessionStorage';
+        if (fireSuspiciousStorageEvent(storageType, 'setItem', key, value)) {
             return originalSetItem.apply(this, arguments);
         }
     }
@@ -74,19 +78,23 @@ import { purgeTracker, scanTracker } from "./deletion/deleterInMainWrld";
     function createStorageProxy(target, type) {
         return new Proxy(target, {
             set(obj, prop, value) {
-                fireSuspiciousStorageEvent(type, 'propertyWrite', prop, value);
-                obj[prop] = value;
-                return true;
+                const allow = fireSuspiciousStorageEvent(type, 'propertyWrite', prop, value);
+                if (allow) obj[prop] = value;
+                return allow;
             },
             get(obj, prop) {
                 const value = obj[prop];
                 if (typeof value !== 'function' && typeof prop === 'string') {
                     fireSuspiciousStorageEvent(type, 'propertyRead', prop, value);
+                    //INFO - Is checking necessary for reading values?
                 }
                 return typeof value === 'function' ? value.bind(obj) : value;
             }
         });
     }
+
+    const rawLocalStorage = window.localStorage; //Object to bypass proxy filter
+    const rawSessionStorage = window.sessionStorage; //Should be used liberally
 
     const localStorageProxy = createStorageProxy(window.localStorage, 'localStorage');
     const sessionStorageProxy = createStorageProxy(window.sessionStorage, 'sessionStorage');
@@ -107,14 +115,17 @@ import { purgeTracker, scanTracker } from "./deletion/deleterInMainWrld";
      * Scans the entirety of the specified storage space for suspicious cookies
      * @param storage
      * @param type
+     * @param {Promise<Boolean>} binsImported
      */
-    async function storageScan(storage, type) {
+    async function storageScan(storage, type, binsImported) {
         try {
+            await binsImported;
+
             for (let i = 0; i < storage.length; i++) {
                 const key = storage.key(i);
                 const value = storage.getItem(key);
                 if (!await fireSuspiciousStorageEvent(type, 'existingScan', key, value)) {
-                    const response = await purgeTracker(storage, type === 'sessionStorage', key, true, true); //Deletes a found tracker without storing it
+                    const response = await purgeTracker(MAINTrackerBin, storage, type === 'sessionStorage', key, true, false); //Deletes a found tracker without storing it
                     if (response) i--; //Decrements back as for loop is amended by deletion
                 }
             }
@@ -124,16 +135,18 @@ ${error.message}`);
         }
     }
 
-    storageScan(window.localStorage, 'localStorage');
-    storageScan(window.sessionStorage, 'sessionStorage');
+    const binsImported = importBins(MAINTrackerBin, MAINBlacklist); //Imports stored extension data
+
+    storageScan(window.localStorage, 'localStorage', binsImported);
+    storageScan(window.sessionStorage, 'sessionStorage', binsImported);
 
     //Received from tabWorker.js
     //Deletes tracker
     window.addEventListener("DELETE_TRACKER_TO_MAIN", (event) => {
         const { key, strict } = event.detail;
         //Deletes trackers from both storages
-        const deletedLocal = purgeTracker(window.localStorage, false, key, strict, false);
-        const deletedSession = purgeTracker(window.sessionStorage, true, key, strict, false);
+        const deletedLocal = purgeTracker(MAINTrackerBin, window.localStorage, false, key, strict, true);
+        const deletedSession = purgeTracker(MAINTrackerBin, window.sessionStorage, true, key, strict, true);
         window.dispatchEvent(
             new CustomEvent("DELETION_STATUS_TO_ISOLATED", {
                 detail: {
@@ -143,13 +156,16 @@ ${error.message}`);
             })
         );
     });
+
     //Adds data back to storage
     window.addEventListener("ADD_TO_MAIN", async (event) => {
         const { key, value, storeType } = event.detail;
 
         let success = false; //Bool
         try {
-            const storage = storeType ? window.sessionStorage : window.localStorage;
+            MAINTrackerBin = MAINTrackerBin.filter(entry => entry.key !== key); //Prevents following set from being blocked
+
+            const storage = storeType ? rawSessionStorage : rawLocalStorage; //Bypasses filters to ensure entry
             await storage.setItem(key, value); //Setting is async with proxy
             success = storage.getItem(key) !== null; //Success if entry can be found again
         } catch (err) {
@@ -160,6 +176,29 @@ ${error.message}`);
         window.dispatchEvent(
             new CustomEvent("ADDITION_STATUS_TO_ISOLATED", {
                 detail: { success }
+            })
+        );
+    });
+
+    //Fetches data from a storage
+    window.addEventListener("FETCH_FROM_MAIN", async (event) => {
+        const { storeType } = event.detail;
+
+        const entries = {};
+        try {
+            const storage = storeType ? rawSessionStorage : rawLocalStorage; //No need for proxy on fetching
+            for (let i = 0; i < storage.length; i++) {
+                const key = storage.key(i);
+                if (key) entries[key] = value;
+            }
+        } catch (err) {
+            console.error(`Failed to fetch data from ${storeType ? "session" : "local"} storage: `, err);
+        }
+
+        //Sends data back to CookieHandler.js
+        window.dispatchEvent(
+            new CustomEvent("FETCHED_STORAGE_TO_ISOLATED", {
+                detail: { data: entries }
             })
         );
     });
