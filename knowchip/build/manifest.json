@@ -10,7 +10,10 @@
     "cookies",
     "storage",
     "scripting",
-    "activeTab"
+    "activeTab",
+    "webRequest",
+    "privacy",
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"

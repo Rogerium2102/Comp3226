@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests/browser',
+  testDir: './automated_tests/cookie-lab/browser',,
   fullyParallel: true,
   workers: 2,
   retries: 0,
@@ -21,7 +21,7 @@ export default defineConfig({
     { name: 'third-party-blocked' },
   ],
   webServer: {
-    command: 'node src/server.js',
+    command: 'node cookie-testing-site/src/server.js',
     url: 'https://localhost:8443/api/health',
     ignoreHTTPSErrors: true,
     reuseExistingServer: false,
