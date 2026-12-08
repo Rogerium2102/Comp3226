@@ -1,5 +1,7 @@
+
 /**
  * Deletes a specific tracker from storages (RUNS IN MAIN AND ISOLATED WORLDS)
+ * @param {Array} MAINTrackerBin
  * @param {Object} storageObj - Imported local storage from site
  * @param {Bool} isSessionStorage - Whether the storage is session or local storage
  * @param {string} key - Tracker name to delete
@@ -7,7 +9,7 @@
  * @param {boolean} bin - Whether to store deleted tracker in bin
  * @returns {boolean} - If any deletions occurred
  */
-export function purgeTracker(storageObj, isSessionStorage, key, equals = false, bin = true) {
+export function purgeTracker(MAINTrackerBin, storageObj, isSessionStorage, key, equals = false, bin = true) {
     try {
         //Validate storage object
         if (!storageObj || typeof storageObj.removeItem !== 'function') {
@@ -42,12 +44,14 @@ export function purgeTracker(storageObj, isSessionStorage, key, equals = false, 
         //Fires event to add tracker to bin
         if (bin) {
             //PurgeTracker runs in MAIN world, whereas store needs to run in extension world to access extension storage
-            //This passes it to comms.js which is in ISOLATED world
+            //This passes it to tabWorker.js which is in ISOLATED world
             window.dispatchEvent(
                 new CustomEvent("DELETED_TRACKERS_TO_ISOLATED", {
                     detail: { trackers: searchTrackers }
                 })
             );
+
+            MAINTrackerBin.push(...searchTrackers); //Adds it to local bin
         }
 
         return true;
@@ -59,13 +63,16 @@ export function purgeTracker(storageObj, isSessionStorage, key, equals = false, 
 
 /**
  * //Scans a specific tracker to see if its present in recycling bin (RUNS IN MAIN WORLD)
+ * @param {Array} MAINTrackerBin
+ * @param {Array} MAINBlacklist
  * @param {string} key - Tracker name to delete
  * @param {Object} storageObj - Imported local storage from site, not required if no deletion required
  * @param {Bool} isSessionStorage - Whether the storage is session or local storage
  * @returns {Promise<boolean>}
  */
-export async function scanTracker(key, storageObj = null, isSessionStorage = true) {
+export function scanTracker(MAINTrackerBin, MAINBlacklist, key, storageObj = null, isSessionStorage = true) {
     try {
+        /*
         const status = await new Promise((callback) => {
             //Receives status of checked tracker name
             const listenerName = "BLACKLIST_STATUS_TO_MAIN";
@@ -76,7 +83,7 @@ export async function scanTracker(key, storageObj = null, isSessionStorage = tru
                 }
             });
 
-            //Sends tracker name to recyclingBin.js through comms.js
+            //Sends tracker name to recyclingBin.js through tabWorker.js
             window.dispatchEvent(
                 new CustomEvent("CHECK_TRACKER_TO_ISOLATED", {
                     detail: { key: key }
@@ -102,9 +109,67 @@ export async function scanTracker(key, storageObj = null, isSessionStorage = tru
                 return false;
             } else return status !== 0;
         }
+        */
+        
+        let match = false;
+        let deleteToBin = false; //Whether the deleted entry should be put into the recycling bin
+
+        match = MAINTrackerBin.some(entry => {
+            if (entry.key === key) { //If any entry matches the key
+                deleteToBin = false;
+                return true;
+            }
+            return false;
+        });
+
+        //Only checks blacklist if match not found
+        match = match || MAINBlacklist.some(entry => {
+            if (entry[0] === key) {
+                deleteToBin = true;
+                return true;
+            }
+            return false;
+        });
+
+        if (match) return purgeTracker(storageObj, isSessionStorage, key, true, deleteToBin);
         
     } catch (err) {
         console.error(`Failed to scan tracker ${key}:`, err);
+        return false;
+    }
+}
+
+/**
+ * Sends request to EXT World to give all blacklisted value keys
+ * @param {Array} MAINTrackerBin
+ * @param {Array} MAINBlacklist
+ * @returns {Promise<Boolean>} - Success flag
+ */
+export async function importBins(MAINTrackerBin, MAINBlacklist) {
+    try {
+        const data = await new Promise((callback) => {
+            //Receives status of checked tracker name
+            const listenerName = "STORAGE_DATA_TO_MAIN";
+            window.addEventListener(listenerName, function handler(event){
+                window.removeEventListener(listenerName, handler);
+                callback(Number(event.detail?.data));
+            });
+
+            //Sends tracker name to recyclingBin.js through tabWorker.js
+            window.dispatchEvent(
+                new CustomEvent("GET_DATA_TO_ISOLATED", {
+                    detail: { size: 2 }
+                })
+            );
+        });
+
+        MAINTrackerBin = data[0] || MAINTrackerBin || [];
+        MAINBlacklist = data[1] || MAINBlacklist || [];
+        return data.length === 2;
+    } catch (err) {
+        console.error(`Failed to import flagged trackers from extension storage: `, err);
+        MAINTrackerBin = MAINTrackerBin || [];
+        MAINBlacklist = MAINBlacklist || [];
         return false;
     }
 }

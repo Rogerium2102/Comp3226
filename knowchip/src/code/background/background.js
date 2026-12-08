@@ -1,5 +1,5 @@
 import {insertAutoRejectScript, insertFileInCurrentTab, insertCommsScript} from "./tabWorker.js"
-import { store, checkBin, checkBlacklist, enterBlacklist } from "../deletion/recyclingBin.js";
+import { store, checkBin, checkBlacklist, enterBlacklist, getBlacklist, getTrackers } from "../deletion/recyclingBin.js";
 import { rateLimiter, rateLimiterMaster } from "../deletion/deleterInExtWrld.js";
 import "./tracking.js"
 import { setBlockThirdParty, getBlockThirdParty} from "./thirdParty.js"
@@ -72,6 +72,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 sendResponse({status: 0}); //No match found
             })();
             return true;
+        case "GET_DATA_TO_EXTENSION": //Sends bins from EXT world back to isolated
+            (async () => {
+                sendResponse({data: [await getTrackers(), await getBlacklist()]});
+            })();
+            return true;
         case "GET_TRACKING_CHAINS": 
             (async () => {
                 const key = `chains_${message.tabId}`;
@@ -90,7 +95,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             return true;
         case "BLACKLIST_TRACKER_TO_EXTENSION":
             enterBlacklist(message.key, false);
-            break;
+            return true;
         default:
             break;
     }

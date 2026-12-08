@@ -90,7 +90,7 @@ export async function wipeCookie(cookie) {
 
         let cookieDetails = {...cookie}; //Creates shallow copy of cookie for editing
         getURL(cookieDetails);
-        cookieDetails.value = "0"; //Wipes tracking value with truthy value
+        cookieDetails.value = "1"; //Wipes tracking value with truthy value
 
         cleanCookie(cookieDetails)
 
@@ -121,7 +121,7 @@ export async function requestTrackerDeletion(key, equals = true, blacklist = tru
     try {
         if (!rateLimiter(key)) return false;
 
-        const success = await messageIsolated("REQUEST_DELETION_TO_ISOLATED", {
+        const success = await messageIsolated("REQUEST_DELETION_TO_ISOLATED", true, {
             datatype: "tracker",
             key: key,
             strict: equals
@@ -141,10 +141,11 @@ export async function requestTrackerDeletion(key, equals = true, blacklist = tru
  * Has to be received by tabWorker.js and passed to MAIN
  * HAS TO RUN IN EXTENSION WORLD
  * @param {string} code - Message code to identify message by tabWorker.js
+ * @param {Boolean} onlyStatus - Whether only the status value should be returned
  * @param {Dict} content - Message content that is directly passed through
- * @returns {Promise<Bool>} - Success flag
+ * @returns {Promise<Bool|Dict>} - Success flag on OnlyStatus or the whole response otherwise
  */
-export async function messageIsolated(code, content = {}) {
+export async function messageIsolated(code, onlyStatus = true, content = {}) {
     try {
         //Fetches tab
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -157,7 +158,8 @@ export async function messageIsolated(code, content = {}) {
         const payload = { ...content, type: code}; //Shallow copy of content with code added, prevents permanent mutation of content
         const response = await chrome.tabs.sendMessage(tab.id, payload);
 
-        return Boolean(response?.success) //Boolean(undefined) = false
+        return onlyStatus ? Boolean(response?.success) : //Boolean(undefined) = false
+                            response;
     } catch (err) {
         console.log(`Failed to send ${code} with content: ${content}, to tabWorker.js: `, err);
         return false;

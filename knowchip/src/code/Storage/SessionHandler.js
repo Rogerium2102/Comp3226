@@ -1,3 +1,4 @@
+import { getStorageData } from './CookieHandler.js';
 
 /**
  * Get Storage from the given tab
@@ -48,5 +49,6 @@ export async function getAllStorageFromTabs() {
  * @returns {Promise<List[string]>} - Returns a list of all key values
  */
 export async function getStorageFromMain() {
-    return []; //Placeholder
+    const data = { ...await getStorageData(true), ...await getStorageData(false) };
+    return Object.entries(data);
 }
