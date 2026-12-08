@@ -127,7 +127,7 @@ export function createBannerServer({ secure = false } = {}) {
   };
 
   if (!secure) return http.createServer(handle);
-  const certificateDirectory = resolve(=directory,'../cookie-testing-site/.certs');
+  const certificateDirectory = resolve(directory,'../cookie-testing-site/.certs');
   const key = join(certificateDirectory, 'localhost-key.pem');
   const cert = join(certificateDirectory, 'localhost.pem');
   if (!existsSync(key) || !existsSync(cert)) {

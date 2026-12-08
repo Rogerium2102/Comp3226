@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './automated_tests/cookie-lab/browser',,
+  testDir: './automated_tests/cookie-lab/browser',
   fullyParallel: true,
   workers: 2,
   retries: 0,

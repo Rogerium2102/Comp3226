@@ -1,5 +1,14 @@
 export function runBannerHandler() {
 
+    const buttonKeys = new WeakMap();
+    let nextId = 1;
+    function getButtonAccessKey(button) {
+        if (!buttonKeys.has(button)) {
+            buttonKeys.set(button, `btn_${nextId++}`);
+        }
+        return buttonKeys.get(button);
+    }
+
     function determineButtonToClick(buttonList) {
         const scoresForDetection = {
             'reject': 10,
@@ -7,6 +16,7 @@ export function runBannerHandler() {
             'pay' : -500,
             'subscription': -500,
             'paid': -500,
+            'purchase': -500,
             'continue': 10,
             'accept': -10,
             'save preferences': 50,
@@ -23,7 +33,8 @@ export function runBannerHandler() {
                         buttonScore += value;
                     }
                 }
-                scores[button.id] = buttonScore;
+                const buttonAccess = getButtonAccessKey(button)
+                scores[buttonAccess] = buttonScore;
             }
         });
         let maxScore = -Infinity;
@@ -35,7 +46,10 @@ export function runBannerHandler() {
             }
         }
         if (maxId.length > 0) {
-            const button = buttonList.find(button => button.id === maxId);
+            const button = buttonList.find(button => {
+                const buttonAccess = getButtonAccessKey(button);
+                return buttonAccess === maxId;
+            });
             return {
                 button: button,
                 score: maxScore
@@ -96,7 +110,7 @@ export function runBannerHandler() {
                     break;
                 }
 
-                const {button, score} = determineButtonToClick(allClickable);
+                const {button, score} = determineButtonToClick(allInEnvironment);
                 if (!button || score <= 0) {
                     break;
                 }
