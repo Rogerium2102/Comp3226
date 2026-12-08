@@ -1,7 +1,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import https from 'node:https';
-import { createLabServer } from '../src/server.js';
+import { createLabServer } from '../../cookie-testing-site/src/server.js';
 
 let server, port;
 before(async () => {

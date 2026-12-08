@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cookies, serializeCookie, selectCookies, parseFixtureCookies, createCookieFixtures } from '../src/cookies.js';
+import { cookies, serializeCookie, selectCookies, parseFixtureCookies, createCookieFixtures } from '../../cookie-testing-site/src/cookies.js';;
 
 test('catalogue has unique names and purpose metadata for all three required tasks', () => {
   assert.equal(new Set(cookies.map(cookie => cookie.name)).size, cookies.length);
