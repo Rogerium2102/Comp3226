@@ -102,7 +102,7 @@ export function HomePage({ onNavigate, darkMode }) {
 
 function CookiesSection({ onSwitchTab, onNavigate }) {
     const [stats] = useChromeStorage({
-        cookiesRemoved: 0,
+        thirdCookieRemoved: 0,
         trackersFound: 0,
         blacklist: []
     });
@@ -122,7 +122,7 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                     <PlaceAltTab
                         title="Cookies Removed"
                         icon={Cookie}
-                        value={stats.cookiesRemoved}
+                        value={stats.thirdCookieRemoved}
                         label="Number of cookies removed"
                         />
                     <PlaceAltTab
@@ -240,6 +240,7 @@ function PrivacySection({ onSwitchTab }) {
                     value={stats.bannerAttempts}
                     label="Number of attempts at removing banners"
                 />
+        
             </div>
             <TrackerGraph></TrackerGraph>
             <div className="min-w-0">

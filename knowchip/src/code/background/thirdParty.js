@@ -20,6 +20,15 @@ function domainOf(c){
   return getDomain(c.domain.replace(/^\./,""))
 }
 
+
+async function addThirdPartyRemoved(amount) {
+  if (!amount) return;
+  const { thirdCookieRemoved } = await chrome.storage.local.get("thirdCookieRemoved");
+  await chrome.storage.local.set({
+    thirdCookieRemoved: (typeof thirdCookieRemoved === "number" ? thirdCookieRemoved : 0) + amount,
+  });
+}
+
 chrome.cookies.onChanged.addListener(async ({ cookie, removed }) => {
   if (removed) return; // ignores our own deletions
   const { blockThirdParty } = await chrome.storage.local.get("blockThirdParty");
@@ -28,6 +37,7 @@ chrome.cookies.onChanged.addListener(async ({ cookie, removed }) => {
   const d = domainOf(cookie);
   if (d && isPurgeable(d)) { // if the domain of the cookie satisfies ispurgeable purge it
     const ok = await purgeCookie(cookie);
+    if(ok) await addThirdPartyRemoved(1);
     console.log(`[third-party] ${ok ? "deleted" : "NOT deleted"}: "${cookie.name}" from ${cookie.domain}`);
   }
 });
@@ -39,7 +49,9 @@ export async function sweepThirdPartyCookies() {
     const d = domainOf(c);
     return d && isPurgeable(d); // if not purgeable then filter them out 
   });
-  return purgeCookies(targets);
+  const deleted = await purgeCookies(targets)
+  if(deleted) await addThirdPartyRemoved(targets.length)
+  return deleted
 }
 
 export async function setBlockThirdParty(block) {
