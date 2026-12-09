@@ -313,21 +313,21 @@ test("failed tracker deletion does not blacklist; missing tab/receiver is safe",
   assert.equal(await del.messageIsolated("X"), false);
 });
 
-test("rate limiter allows ten, denies subsequent calls, isolates different keys", () => {
-  for (let i = 0; i < 10; i++) assert.equal(del.rateLimiter("limit-a"), true);
-  assert.equal(del.rateLimiter("limit-a"), false);
-  assert.equal(del.rateLimiter("limit-a"), false);
-  assert.equal(del.rateLimiter("limit-b"), true);
+test("rate limiter allows ten, denies subsequent calls, isolates different keys", async () => {
+  for (let i = 0; i < 10; i++) assert.equal(await del.rateLimiter("limit-a"), true);
+  assert.equal(await del.rateLimiter("limit-a"), false);
+  assert.equal(await del.rateLimiter("limit-a"), false);
+  assert.equal(await del.rateLimiter("limit-b"), true);
   assert.ok(del.checkRateLimiter(true).includes("limit-a"));
   assert.equal(del.checkRateLimiter(), del.rateLimiterCount());
 });
 
-test("rate limiter cooldown uses one interval and eventually allows retry", (t) => {
+test("rate limiter cooldown uses one interval and eventually allows retry", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  for (let i = 0; i < 11; i++) del.rateLimiter("cooldown");
+  for (let i = 0; i < 11; i++) await del.rateLimiter("cooldown");
   del.rateLimiterMaster();
   del.rateLimiterMaster();
   t.mock.timers.tick(12000);
-  assert.equal(del.rateLimiter("cooldown"), true);
+  assert.equal(await del.rateLimiter("cooldown"), true);
 });
 

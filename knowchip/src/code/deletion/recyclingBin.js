@@ -5,19 +5,6 @@ import { purgeCookie, wipeCookie, messageIsolated } from "./deleterInExtWrld.js"
 //Exported functions
 
 /**
- * Returns dictionary of number of entries handled by deleter
- * @returns {Dict}
- */
-export function deletedCounts() {
-    return {
-        purged: deleteBin.length,       //Cookies deleted
-        wiped: wipeBin.length,          //Cookies wiped
-        trackers: trackerBin.length,    //Site trackers (from injected.js) deleted
-        blacklisted: blacklist.length   //Num of fields scanned against blacklist
-    };
-}
-
-/**
  * Outputs all deleted cookies
  * @returns {Promise<String[]>} - Array of deleted cookies
  */

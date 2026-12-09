@@ -50,7 +50,7 @@ async function batchHandle(cookies, isWiping) {
  */
 export async function purgeCookie(cookie) {
     try {
-        if (!rateLimiter([cookie.name, cookie.domain])) return false; //Rate limited
+        if (!await rateLimiter([cookie.name, cookie.domain])) return false; //Rate limited
 
         //Constructs separate cookie, prevents sending out unnecessary user details
         const cookieDetails = {
@@ -68,6 +68,7 @@ export async function purgeCookie(cookie) {
         if (result) {
             console.log(`Successfully deleted cookie: ${result.name}`);
             await store(cookie, false); //Stores deleted cookie in recycling bin
+            await registerCookieDeletion();
             return true;
         } else {
             console.warn(`Failed to delete cookie ${cookie.name}`);
@@ -86,7 +87,7 @@ export async function purgeCookie(cookie) {
  */
 export async function wipeCookie(cookie) {
     try {
-        if (!rateLimiter([cookie.name, cookie.domain])) return false;
+        if (!await rateLimiter([cookie.name, cookie.domain])) return false;
 
         let cookieDetails = {...cookie}; //Creates shallow copy of cookie for editing
         getURL(cookieDetails);
@@ -99,6 +100,7 @@ export async function wipeCookie(cookie) {
         if (result) {
             console.log(`Successfully neutralized cookie: ${result.name}`);
             await store(cookie, true); //Stores wiped cookie in recycling bin
+            await registerCookieDeletion();
             return true;
         } else {
             console.warn(`Failed to wipe cookie ${cookieDetails.name}`);
@@ -110,6 +112,19 @@ export async function wipeCookie(cookie) {
     }
 }
 
+let deletedCookieNum = -1;
+/**
+ * Increments counter in storage to update UI
+ */
+async function registerCookieDeletion() {
+    if (!deletedCookieNum || deletedCookieNum < 0) {
+        const result = await chrome.storage.local.get(["thirdCookieRemoved"]);
+        deletedCookieNum = result?.thirdCookieRemoved ?? 0;
+    }
+    deletedCookieNum++;
+    await chrome.storage.local.set({["thirdCookieRemoved"] : deletedCookieNum});
+}
+
 /**
  * Deletes a specific tracker (HAS TO RUN IN EXTENSION WORLD)
  * @param {string} key - Tracker name to delete
@@ -119,7 +134,7 @@ export async function wipeCookie(cookie) {
  */
 export async function requestTrackerDeletion(key, equals = true, blacklist = true) {
     try {
-        if (!rateLimiter(key)) return false;
+        if (!await rateLimiter(key)) return false;
 
         const success = await messageIsolated("REQUEST_DELETION_TO_ISOLATED", true, {
             datatype: "tracker",
@@ -167,24 +182,41 @@ export async function messageIsolated(code, onlyStatus = true, content = {}) {
 }
 
 
-let holder = {} //Dict{key : quantity} //Holds deleted keys and times deleted to check for repeated deletions
+//These local variables lie, they are not synced across background.js and popup.js so need to be backed up to storage for accurate values
+//Probably fine to hold specific keys locally as background would be deleting different trackers to popup anyway
+let holder = new Map(); //Map{key : quantity} //Holds deleted keys and times deleted to check for repeated deletions, using Map for faster amending
 let limitCalmer = null; //Interval to calm the rate limiter down to decrement values to prevent valid deletions from being forbidden
 const limitNum = 10; //Max limit until blocking repeated deletions
 const calmRate = 1000; //ms between
+
+let limiterLoaded = false;
+let limiterPromise = fetchLimiterStatus(); //Promise<Bool>
+let rateLimiterOn = true;
+
+//let localLimitedSize = 0; //Locally stored number of rate limited keys
 
 /**
  * Inputs a deletion and checks if it can be approved or needs to be denied
  * @param {List | string} deletedObj - Unique identifying data input as either as a string or as a list of unique fields
  * @returns {Bool} - Success flag
  */
-export function rateLimiter(deletedObj) {
-    if (!holder) holder = {};
+export async function rateLimiter(deletedObj) {
+    if (!limiterLoaded) {
+        if (!limiterPromise) limiterPromise = fetchLimiterStatus(); //Retries fetch
+        await limiterPromise;
+    }
+
+    if (!rateLimiterOn) return true; //Skips rate limiter if not on
+    if (!holder) holder = new Map();
+
 
     const key = typeof deletedObj === "string" ? deletedObj : deletedObj.join('-'); //Packs input data into unique string key
 
-    const recentDeletions = holder[key] ?? 0; //If value not found with key, defaults to 0 occurances
+    const recentDeletions = holder.get(key) ?? 0; //If value not found with key, defaults to 0 occurances
     if (recentDeletions === limitNum) {
-        holder[key] = recentDeletions + 10; //Enforces wait until deletion retry
+        holder.set(key, recentDeletions + 10); //Enforces wait until deletion retry
+        updateStorageCount(1);
+
         return false;
 
     } else if (recentDeletions > limitNum) {
@@ -193,7 +225,7 @@ export function rateLimiter(deletedObj) {
         return false;
         
     } else {
-        holder[key] = recentDeletions + 1;
+        holder.set(key, recentDeletions + 1);
         return true;
     }
 }
@@ -204,13 +236,15 @@ export function rateLimiter(deletedObj) {
  * Creates a continous polling interval
  */
 export function rateLimiterMaster() {
-    if (!holder) holder = {};
-    if (limitCalmer !== null) return; //Don't create duplicate intervals
+    fetchLimiterStatus(); //Refreshes rate limiter value
 
+    if (!holder) holder = new Map();
+    if (limitCalmer !== null) return; //Don't create duplicate intervals
+    
     limitCalmer = setInterval(() => {
-        for (const key in holder) {
-            holder[key] = holder[key] - 1;
-            if (holder[key] <= 0) delete holder[key]; //Cleans empty keys
+        for (const [key, val] of holder) {
+            if (val < 2) holder.delete(key); //Cleans empty keys
+            else         holder.set(key, val - 1);
         }
     }, calmRate);
 }
@@ -221,34 +255,128 @@ export function rateLimiterMaster() {
  * @returns {Number|List[String]}
  */
 export function checkRateLimiter(getItems = false) {
-    if (!holder) return;
+    if (!holder) return getItems ? [] : 0;
 
     if (getItems) {
         const limited = [];
-        for (const key in holder) {
-            if (holder[key] >= limitNum) limited.push(key);
+        for (const [key, val] of holder) {
+            if (val >= limitNum) limited.push(key);
         }
         return limited;
     } else {
         let limited = 0; //Prevents having to create a list of keys just to count them
-        for (const key in holder) {
-            if (holder[key] >= limitNum) limited++;
+        for (const [key, val] of holder) {
+            if (val >= limitNum) limited++;
         }
         return limited;
     }
-    return limited;
 }
+
 
 /**
  * Returns the number of currently rate limited keys
- * @return {number}
+ * Used to demonstrate that number of rate limited keys is stored
+ * @return {Promise<number>}
  */
-export function rateLimiterCount() {
+export async function rateLimiterCount() {
+    /*
     if (!holder) return 0;
     let count = 0;
 
-    for (const key in holder) {
-        if (holder[key] >= limitNum) count++;
+    for (const [key, val] of holder) {
+        if (val >= limitNum) count++;
     }
     return count;
+    */
+    try {
+        const result = await chrome.storage.local.get(["limiterSize"]);
+        return result?.limiterSize ?? 0;
+    } catch (err) {
+        console.error(`Issue with fetching stored limiter count: `, err);
+        return 0;
+    }
 }
+
+/**
+ * Toggles rate limiter depending on what it is currently
+ * If calling this from the UI, just pass with no params
+ * @param {Boolean} - Whether the next value will be newVal or to invert
+ * @param {Boolean} - Override value to be applied
+ * @param {Boolean} - User changes should be stored, extension updates shouldn't be
+ * @returns {Boolean} - Success flag
+ */
+export async function toggleLimiter(override = false, newVal = true, storeChanges = true) {
+    try {
+        if (override) rateLimiterOn = newVal;
+        else {
+            const storedVal = await fetchLimiterStatus();
+            if (storedVal === null) return false;
+            rateLimiterOn = !storedVal; //Inverted current toggle value
+        }
+        if (storeChanges) await chrome.storage.local.set({ "limiterStatus" : rateLimiterOn });
+        return true;
+    } catch (err) {
+        console.error(`Toggling rate limiter failed: `, err);
+        return false;
+    }
+}
+
+/**
+ * Fetches stored toggle value
+ * @returns {Promise<Boolean|null>} - Toggle val or null if failed
+ */
+export async function fetchLimiterStatus() {
+    try {
+        const result = await chrome.storage.local.get(["limiterStatus"]); //Fetches field {limiterStatus:toggle}
+        rateLimiterOn = result?.limiterStatus ?? true; //Defaults to true
+        limiterLoaded = true;
+
+        return rateLimiterOn;
+    } catch (err) {
+        console.error(`Fetching stored rate limiter failed: `, err);
+        return null;
+    } finally {
+        limiterPromise = null;
+    }
+}
+
+/**
+ * Gets whether the rate limiter is on or off
+ * @returns {Boolean}
+ */
+export function getLimiterStatus() {
+    return rateLimiterOn;
+}
+
+/**
+ * Pushes value to storage
+ * Could have concurrency issues but its unlikely for user and automated process to run at the same time
+ * @param {Number} add - Number to add to existing value
+ */
+async function updateStorageCount(add) {
+    try {
+        const result = await chrome.storage.local.get(["limiterSize"]);
+        const num = (result?.limiterSize ?? 0) + add;
+        await chrome.storage.local.set({ "limiterSize" : num });
+    } catch (err) {
+        console.error(`Issue with updating the rate limited count in storage: `, err);
+    }
+}
+
+
+//Detects changes in extension storage
+//Here due as it can be run by background and popup
+chrome.storage.onChanged.addListener((changes, area) => {
+    //Detects changes to rate limiter value
+    if (area !== "local") return;
+    if (changes.limiterStatus) {
+        rateLimiterOn = changes.limiterStatus.newValue ?? true;
+        limiterLoaded = true;
+        //toggleLimiter(true, newVal, false); //Override with fetched value and don't push it to the storage
+    }
+    /*
+    if (changes.limiterSize) {
+        localLimitedSize = changes.limiterSize.newValue ?? localLimitedSize;
+    }
+    */
+});

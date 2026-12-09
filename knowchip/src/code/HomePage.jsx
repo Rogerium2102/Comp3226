@@ -16,7 +16,6 @@ import {
 import logo from "../assets/CookieLogo.png"
 import '../index.css'
 import {useEffect, useState} from 'react'
-import {rateLimiterCount} from './deletion/deleterInExtWrld.js'
 import { TrackerGraph } from "./TrackerGraph";
 
 export function HomePage({ onNavigate, darkMode }) {
@@ -104,9 +103,10 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
     const [stats] = useChromeStorage({
         thirdCookieRemoved: 0,
         trackersFound: 0,
+        limiterSize: 0,
         blacklist: []
     });
-    const rateLimitedCount = rateLimiterCount();
+    //const rateLimitedCount = rateLimiterCount();
     const names = stats.blacklist.map(([name, etc]) => name);
     return (
         <div className="min-w-0">
@@ -128,7 +128,7 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                     <PlaceAltTab
                         title="Rate limited count"
                         icon={Timer}
-                        value={rateLimitedCount}
+                        value={stats.limiterSize}
                         label="Number of rate limited cookies"
                     />
                 </div>

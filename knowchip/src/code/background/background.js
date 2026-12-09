@@ -43,9 +43,11 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     switch (message.type) {
         case "REQUEST_DELETION_APPROVAL": //Calls the rate limiter to ensure no deletion overload
-            const passed = rateLimiter(message.key);
-            sendResponse({success: passed});
-            break; //No need to return to keep channel open: reply send synchronously
+            (async () => {
+                const passed = await rateLimiter(message.key);
+                sendResponse({success: passed});
+            })();
+            return true;
 
         case "DELETED_TRACKERS_TO_EXTENSION": //Receives deleted trackers from ISOLATED world (comms.js) and stores them in the recycling bin
             (async () => {
@@ -72,6 +74,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 sendResponse({status: 0}); //No match found
             })();
             return true;
+
         case "GET_DATA_TO_EXTENSION": //Sends bins from EXT world back to isolated
             (async () => {
                 sendResponse({data: [await getTrackers(), await getBlacklist()]});
@@ -101,5 +104,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 });
 
+//On start up not guaranteed to run
+chrome.runtime.onStartup?.addListener(() => {
+    chrome.storage.local.set({ limiterSize: 0 }); //Resets limiter size on start up
+});
 
 rateLimiterMaster(); //Starts rate limiter

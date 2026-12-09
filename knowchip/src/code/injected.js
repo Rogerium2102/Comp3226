@@ -86,7 +86,6 @@ import { purgeTracker, scanTracker, importBins } from "./deletion/deleterInMainW
                 const value = obj[prop];
                 if (typeof value !== 'function' && typeof prop === 'string') {
                     fireSuspiciousStorageEvent(type, 'propertyRead', prop, value);
-                    //INFO - Is checking necessary for reading values?
                 }
                 return typeof value === 'function' ? value.bind(obj) : value;
             }
