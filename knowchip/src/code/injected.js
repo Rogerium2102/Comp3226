@@ -128,6 +128,11 @@ import { purgeTracker, scanTracker, importBins } from "./deletion/deleterInMainW
                     if (response) i--; //Decrements back as for loop is amended by deletion
                 }
             }
+
+            //Sends event to ISOLATED to update the storage scan value
+            window.dispatchEvent(
+                new CustomEvent("STORAGE_SCAN_TO_INJECTED", {})
+            );
         } catch (error) {
             console.error(`[]: An error occurred during an storage scan
 ${error.message}`);
@@ -136,8 +141,8 @@ ${error.message}`);
 
     const binsImported = importBins(MAINTrackerBin, MAINBlacklist); //Imports stored extension data
 
-    storageScan(window.localStorage, 'localStorage', binsImported);
-    storageScan(window.sessionStorage, 'sessionStorage', binsImported);
+    storageScan(rawLocalStorage, 'localStorage', binsImported); //Passes raw as this function runs a copy of proxy checks
+    storageScan(rawSessionStorage, 'sessionStorage', binsImported);
 
     //Received from tabWorker.js
     //Deletes tracker

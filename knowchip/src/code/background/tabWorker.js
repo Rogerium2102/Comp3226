@@ -272,5 +272,22 @@ export async function insertCommsScript() {
                 key: event.detail.key
             });
         });
+
+        //Fired by storageScan from injected.js
+        let running = Promise.resolve(); //Promise<Bool> //Prevents multiple sets to happen concurrently
+        window.addEventListener("STORAGE_SCAN_TO_INJECTED", async (event) => {
+            running = running.then(async () => { //Waits until running is done before it starts
+                try {
+                    const result = await chrome.storage.local.get(["scansConducted"]); //Line that causes the concurrency issues
+                    const newNum = (result?.scansConducted ?? 0) + 1;
+                    await chrome.storage.local.set({
+                        scansConducted: newNum,
+                        lastScanTime: Date.now(),
+                    });
+                } catch (err) {
+                    console.error(`Failed to update record of scans: `, err);
+                }
+            });
+        });
     });
 }

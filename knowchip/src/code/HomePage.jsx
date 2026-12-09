@@ -101,12 +101,14 @@ export function HomePage({ onNavigate, darkMode }) {
 
 function CookiesSection({ onSwitchTab, onNavigate }) {
     const [stats] = useChromeStorage({
-        thirdCookieRemoved: 0,
-        trackersFound: 0,
+        deleteBin: [],
+        wipeBin: [],
+        knownThirdParties: [],
         limiterSize: 0,
         blacklist: []
     });
-    //const rateLimitedCount = rateLimiterCount();
+    const cookiesFound = (stats?.deleteBin?.length ?? 0) + (stats?.wipeBin?.length ?? 0);
+    const thirdParty = stats?.knownThirdParties?.length ?? 0;
     const names = stats.blacklist.map(([name, etc]) => name);
     return (
         <div className="min-w-0">
@@ -114,19 +116,19 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                 {/* Left */}
                 <div className="min-w-0 flex flex-col gap-2">
                     <PlaceAltTab
-                        title="Trackers found"
-                        icon={MapPin}
-                        value={stats.trackersFound}
-                        label="Number of trackers found"
-                        />
-                    <PlaceAltTab
                         title="Cookies Removed"
                         icon={Cookie}
-                        value={stats.thirdCookieRemoved}
+                        value={cookiesFound}
                         label="Number of cookies removed"
                         />
                     <PlaceAltTab
-                        title="Rate limited count"
+                        title="Third-Party Domains"
+                        icon={MapPin}
+                        value={thirdParty}
+                        label="Number of unvisited third-parties contacted"
+                        />
+                    <PlaceAltTab
+                        title="Rate Limited Count"
                         icon={Timer}
                         value={stats.limiterSize}
                         label="Number of rate limited cookies"
@@ -176,10 +178,16 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
 function StorageSection({ onSwitchTab, onNavigate }) {
     const [stats] = useChromeStorage({
         scansConducted: 0,
-        trackersFoundScans: 0,
-        sinceLastScan: 0,
+        trackerBin: [],
+        lastScanTime: null,
     });
-    const lastScanHrs = stats.sinceLastScan / 3600;
+    const trackersFound = stats?.trackerBin?.length ?? 0;
+    //Date is stored as a number in milliseconds
+    const lastScanMinNum = typeof stats.lastScanTime !== "number" ? -1 : Math.max(
+        0, //Handles edge cases
+        Math.floor((Date.now() - stats.lastScanTime) / 60000) //Calculates different and converts to min
+    );
+    const lastScanMin = lastScanMinNum < 0 ? '-' : (lastScanMinNum > 999 ? "999+" : lastScanMinNum); //Formats response by inserting placeholder and limit cap
     const tabStorageList = []
     return (
         <div className="min-w-0">
@@ -187,7 +195,7 @@ function StorageSection({ onSwitchTab, onNavigate }) {
                 {/* Left */}
                 <div className="min-w-0 flex flex-col gap-2">
                     <PlaceAltTab
-                        title="Storage scans"
+                        title="Storage Scans"
                         icon={Search}
                         value={stats.scansConducted}
                         label="Number of scans"
@@ -195,14 +203,14 @@ function StorageSection({ onSwitchTab, onNavigate }) {
                     <PlaceAltTab
                         title="Trackers Found"
                         icon={MapPin}
-                        value={stats.trackersFoundScans}
-                        label="Number of trackers found during scans"
+                        value={trackersFound}
+                        label="Number of trackers found in browser storage"
                     />
                     <PlaceAltTab
-                        title="Time since last scan"
+                        title="Time Since Last Scan"
                         icon={Clock}
-                        value={lastScanHrs}
-                        label="Time since last scan (hrs)"
+                        value={lastScanMin}
+                        label="Time since last scan (min)"
                     />
                 </div>
                 {/* Right */}

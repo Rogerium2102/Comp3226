@@ -68,7 +68,6 @@ export async function purgeCookie(cookie) {
         if (result) {
             console.log(`Successfully deleted cookie: ${result.name}`);
             await store(cookie, false); //Stores deleted cookie in recycling bin
-            await registerCookieDeletion();
             return true;
         } else {
             console.warn(`Failed to delete cookie ${cookie.name}`);
@@ -100,7 +99,6 @@ export async function wipeCookie(cookie) {
         if (result) {
             console.log(`Successfully neutralized cookie: ${result.name}`);
             await store(cookie, true); //Stores wiped cookie in recycling bin
-            await registerCookieDeletion();
             return true;
         } else {
             console.warn(`Failed to wipe cookie ${cookieDetails.name}`);
@@ -110,19 +108,6 @@ export async function wipeCookie(cookie) {
         console.error(`Failed to wipe cookie ${cookie?.name}:`, err);
         return false;
     }
-}
-
-let deletedCookieNum = -1;
-/**
- * Increments counter in storage to update UI
- */
-async function registerCookieDeletion() {
-    if (!deletedCookieNum || deletedCookieNum < 0) {
-        const result = await chrome.storage.local.get(["thirdCookieRemoved"]);
-        deletedCookieNum = result?.thirdCookieRemoved ?? 0;
-    }
-    deletedCookieNum++;
-    await chrome.storage.local.set({["thirdCookieRemoved"] : deletedCookieNum});
 }
 
 /**

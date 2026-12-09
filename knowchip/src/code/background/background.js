@@ -106,7 +106,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 //On start up not guaranteed to run
 chrome.runtime.onStartup?.addListener(() => {
-    chrome.storage.local.set({ limiterSize: 0 }); //Resets limiter size on start up
+    chrome.storage.local.set({
+        limiterSize: 0, //Resets limiter size on start up
+        scansConducted: 0,
+        lastScanTime: null,
+    });
 });
 
 rateLimiterMaster(); //Starts rate limiter
