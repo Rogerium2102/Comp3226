@@ -119,7 +119,7 @@ function CookiesSection({ onSwitchTab, onNavigate }) {
                         title="Cookies Removed"
                         icon={Cookie}
                         value={cookiesFound}
-                        label="Number of cookies removed"
+                        label="Number of cookies currently in revival bins"
                         />
                     <PlaceAltTab
                         title="Third-Party Domains"
