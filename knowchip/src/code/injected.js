@@ -48,7 +48,7 @@ import { purgeTracker, scanTracker, importBins } from "./deletion/deleterInMainW
         if (scanTracker(MAINTrackerBin, MAINBlacklist, key)) return false; //Prevents tracker from spawning if found in blacklist/bin
 
         if (isPairProbablyTrackingCookie(key, value)) {
-            console.warn(`[] ${type}.${action} detected a potential tracking cookie`);
+            console.log(`[] ${type}.${action} detected a potential tracking cookie`);
 
             window.dispatchEvent(
                 new CustomEvent('SUSPICIOUS_COOKIE_DETECTED', {
