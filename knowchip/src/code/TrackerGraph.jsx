@@ -107,11 +107,8 @@ export function TrackerGraph({ onBack }) {
 
   return (
     <div className="container px-2 py-6 mx-auto">
-      <button className="bg-gray-200 w-7 h-7 rounded hover:bg-gray-300 cursor-pointer items-center justify-center inline-flex"
-        type="button" onClick={() => {}}>
-        <img src="/info.png" alt="info" className="w-6 h-auto block" />
-      </button>
-      <h1 className="text-lg text-black text-center">Tracker Graph{data?.site ? `: ${data.site}` : ""}</h1>
+      
+      <h1 className="text-lg text-black text-center">Request Graph{data?.site ? `: ${data.site}` : ""}</h1>
 
       {!graph || graph.nodes.length < 2 ? (
         <p className="text-center text-gray-600 italic py-10">
