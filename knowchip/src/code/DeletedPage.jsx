@@ -4,6 +4,7 @@ import { purgeCookies, purgeCookie} from "./deletion/deleterInExtWrld";
 import { getDeleted } from "./deletion/recyclingBin";
 import {
     ArrowLeft,
+    RefreshCw,
 } from 'lucide-react';
 // import { purgeCookie, wipeCookie } from "./deletion/cookieDeleter"
 
@@ -43,9 +44,9 @@ export function DeletedPage({ onBack }){
           <h1 className="text-lg text-black">Deleted Cookies</h1>
         </div>
           <div className="space-y-2">
-              <button type="button" className="bg-green-300 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-400 items-center justify-center inline-flex" 
+              <button type="button" className="bg-green-400 text-white w-7 h-7 cursor-pointer rounded hover:bg-green-500 items-center justify-center inline-flex" 
               onClick={() =>{loadDeleted()}}>
-                <img src="/refresh.png" alt={"refresh"} className="w-6 h-auto block"></img>
+                <RefreshCw className="w-6 h-auto block"/>
               </button>
           <div>
           <div className="space-x-2">
@@ -100,7 +101,7 @@ export function DeletedPage({ onBack }){
                       <div> 
                         <button onClick={(e)=> {
                           e.stopPropagation()
-                          }}  type="button" className="bg-yellow-400 cursor-pointer image-button rounded hover:bg-yellow-500 w-7 h-7">
+                          }}  type="button" className="bg-gray-300 cursor-pointer image-button rounded hover:bg-gray-400 w-7 h-7">
                           <img src="/delete.png" alt={"delete"} className="w-50 h-auto"></img>
                         </button>
                      </div>
@@ -114,27 +115,27 @@ export function DeletedPage({ onBack }){
                     <td className="px-2 py-2 truncate">
                       <div className="flex gap-1">
                           {cookie.httpOnly && (
-                            <span className="bg-amber-100 text-amber-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-amber-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               HttpOnly
                             </span>
                           )}
                           {cookie.secure && (
-                            <span className="bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-emerald-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               Secure
                             </span>
                           )}
                           {cookie.sameSite && (
-                            <span className="bg-purple-100 text-purple-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-purple-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               {cookie.sameSite}
                             </span>
                           )}
                           {cookie.session && (
-                            <span className="bg-blue-100 text-blue-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-blue-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               Session
                             </span>
                           )}
                           {cookie.hostOnly && (
-                            <span className="bg-pink-100 text-pink-800 text-xs px-1.5 py-0.5 rounded font-medium">
+                            <span className="bg-pink-100 text-gray-600 text-xs px-1.5 py-0.5 rounded font-medium">
                               HostOnly
                             </span>
                           )}

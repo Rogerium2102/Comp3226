@@ -2,7 +2,7 @@ import { messageIsolated } from '../deletion/deleterInExtWrld.js';
 
 async function getAllCookiesInternal() {
     try {
-        const cookies = await chrome.cookies.getAll({});
+        const cookies = await chrome.cookies.getAll({ partitionKey: {} });
         return cookies || [];
     } catch (error) {
         console.error(error);
