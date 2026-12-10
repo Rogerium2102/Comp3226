@@ -3,7 +3,6 @@ import { store, checkBin, checkBlacklist, enterBlacklist, getBlacklist, getTrack
 import { rateLimiter, rateLimiterMaster } from "../deletion/deleterInExtWrld.js";
 import "./tracking.js"
 import { setBlockThirdParty, getBlockThirdParty} from "./thirdParty.js"
-console.log("Cookie rejected\nEverything's fine. Don't worry.");
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
