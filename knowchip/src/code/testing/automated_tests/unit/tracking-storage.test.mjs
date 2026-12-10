@@ -51,47 +51,6 @@ test("invalid or absent tracker purge returns false; bin=false sends no event", 
   assert.equal(main.purgeTracker(localBin, s, false, "a", true, false), true);
   assert.equal(count, 0);
 });
-/*
- * Commented out as this tests an internal pipeline that has been depreciated
-for (const status of [0, 1, 2, -1, 99])
-  test(`scanTracker with storage handles status ${status}`, async () => {
-    const w = windowEvents();
-    let binned = 0;
-    w.addEventListener("DELETED_TRACKERS_TO_ISOLATED", () => binned++);
-    w.addEventListener("CHECK_TRACKER_TO_ISOLATED", (e) => {
-      w.dispatchEvent(
-        new CustomEvent("BLACKLIST_STATUS_TO_MAIN", {
-          detail: { key: "wrong", status: 2 },
-        }),
-      );
-      w.dispatchEvent(
-        new CustomEvent("BLACKLIST_STATUS_TO_MAIN", {
-          detail: { key: e.detail.key, status },
-        }),
-      );
-    });
-    const s = memoryStorage({ tracker: "x", theme: "dark" });
-    assert.equal(
-      await main.scanTracker("tracker", s, true),
-      [1, 2].includes(status),
-    );
-    assert.equal(s.getItem("tracker"), [1, 2].includes(status) ? null : "x");
-    assert.equal(binned, status === 2 ? 1 : 0);
-    assert.equal(s.getItem("theme"), "dark");
-  });
-for (const status of [0, 1, 2, -1])
-  test(`scanTracker without storage handles status ${status}`, async () => {
-    const w = windowEvents();
-    w.addEventListener("CHECK_TRACKER_TO_ISOLATED", (e) =>
-      w.dispatchEvent(
-        new CustomEvent("BLACKLIST_STATUS_TO_MAIN", {
-          detail: { key: e.detail.key, status },
-        }),
-      ),
-    );
-    assert.equal(await main.scanTracker("x"), status === 1 || status === 2);
-  });
-*/
 test("tab injection validates ID and forwards target, frames and world", async () => {
   calls.scripts.length = 0;
   const fn = () => 1;

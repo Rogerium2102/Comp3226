@@ -123,6 +123,9 @@ function resetCounters() {
         lastScanTime: null,
         bannerDeclined: 0, //Resets number of banners declines
         bannerAttempts: 0,
+        deleteBin: [],
+        wipeBin: [],
+        trackerBin: [],
     });
 }
 
