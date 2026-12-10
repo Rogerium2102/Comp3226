@@ -200,7 +200,7 @@ export async function rateLimiter(deletedObj) {
     const recentDeletions = holder.get(key) ?? 0; //If value not found with key, defaults to 0 occurances
     if (recentDeletions === limitNum) {
         holder.set(key, recentDeletions + 10); //Enforces wait until deletion retry
-        updateStorageCount(1);
+        updateStorageCount(1); //Shouldn't be awaited as it is low priority status update
 
         return false;
 
@@ -260,7 +260,7 @@ export function checkRateLimiter(getItems = false) {
 
 /**
  * Returns the number of currently rate limited keys
- * Used to demonstrate that number of rate limited keys is stored
+ * Used as testing to demonstrate that number of rate limited keys is stored
  * @return {Promise<number>}
  */
 export async function rateLimiterCount() {
@@ -273,6 +273,7 @@ export async function rateLimiterCount() {
     }
     return count;
     */
+    await running; //Waits for updateStorageCount() to finish editing limiterSize entry
     try {
         const result = await chrome.storage.local.get(["limiterSize"]);
         return result?.limiterSize ?? 0;
@@ -333,19 +334,23 @@ export function getLimiterStatus() {
     return rateLimiterOn;
 }
 
+let running = Promise.resolve(); //Promise<Bool> //Prevents multiple sets to happen concurrently
 /**
  * Pushes value to storage
- * Could have concurrency issues but its unlikely for user and automated process to run at the same time
  * @param {Number} add - Number to add to existing value
+ * @returns {Promise<Boolean>}
  */
 async function updateStorageCount(add) {
-    try {
-        const result = await chrome.storage.local.get(["limiterSize"]);
-        const num = (result?.limiterSize ?? 0) + add;
-        await chrome.storage.local.set({ "limiterSize" : num });
-    } catch (err) {
-        console.error(`Issue with updating the rate limited count in storage: `, err);
-    }
+    running = running.then(async () => {
+        try {
+            const result = await chrome.storage.local.get(["limiterSize"]);
+            const num = (result?.limiterSize ?? 0) + add;
+            await chrome.storage.local.set({ "limiterSize" : num });
+        } catch (err) {
+            console.error(`Issue with updating the rate limited count in storage: `, err);
+        }
+    });
+    return running;
 }
 
 

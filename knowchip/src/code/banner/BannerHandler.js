@@ -121,7 +121,7 @@ export function runBannerHandler() {
                 attempts++;
             }
             return {
-                success: attempts < maxAttempts,
+                success: attempts > 0 && attempts < maxAttempts,
                 attempts: attempts,
             };
         } catch (e) {

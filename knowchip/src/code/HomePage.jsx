@@ -17,6 +17,7 @@ import logo from "../assets/CookieLogo.png"
 import '../index.css'
 import {useEffect, useState} from 'react'
 import { TrackerGraph } from "./TrackerGraph";
+import { getStorageFromMain } from "./Storage/SessionHandler";
 
 export function HomePage({ onNavigate, darkMode }) {
     const [activeTab, setActiveTab] = useState('cookies');
@@ -188,7 +189,15 @@ function StorageSection({ onSwitchTab, onNavigate }) {
         Math.floor((Date.now() - stats.lastScanTime) / 60000) //Calculates different and converts to min
     );
     const lastScanMin = lastScanMinNum < 0 ? '-' : (lastScanMinNum > 999 ? "999+" : lastScanMinNum); //Formats response by inserting placeholder and limit cap
-    const tabStorageList = []
+    
+    const [tabStorageList, setTabStorageList] = useState([]);
+    useEffect(() => {
+        let finished = false;
+        getStorageFromMain().then((entries) => {
+            if (!finished) setTabStorageList(entries.map(([key]) => key));
+        });
+        return () => { finished = true; }; //Prevents further writes
+    }, [stats.scansConducted]); //Refreshes after a scan completed
     return (
         <div className="min-w-0">
             <div className="grid grid-cols-2 gap-2.5 w-full">
@@ -218,7 +227,6 @@ function StorageSection({ onSwitchTab, onNavigate }) {
                     <DisplayList
                         items={tabStorageList}
                         onSelect={(item, index) => {}}
-                        onRemove=""
                         title="Current tab storage"
                         />
                 </div>

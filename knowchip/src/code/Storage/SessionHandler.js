@@ -7,7 +7,7 @@ import { getStorageData } from './CookieHandler.js';
  */
 async function getTabStorage(tabID) {
     const [{result}] = await chrome.scripting.executeScript({
-        target: tabID,
+        target: { tabId: tabID },
         func: () => {
             return {
                 localStorage: Object.fromEntries(Object.entries(window.localStorage)),

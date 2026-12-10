@@ -63,7 +63,7 @@ import { purgeTracker, scanTracker, importBins } from "./deletion/deleterInMainW
 
     const originalSetItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-        const storageType = this === localStorageProxy ? 'localStorage' : 'sessionStorage';
+        const storageType = this === rawLocalStorage ? 'localStorage' : 'sessionStorage';
         if (fireSuspiciousStorageEvent(storageType, 'setItem', key, value)) {
             return originalSetItem.apply(this, arguments);
         }
@@ -123,8 +123,8 @@ import { purgeTracker, scanTracker, importBins } from "./deletion/deleterInMainW
             for (let i = 0; i < storage.length; i++) {
                 const key = storage.key(i);
                 const value = storage.getItem(key);
-                if (!await fireSuspiciousStorageEvent(type, 'existingScan', key, value)) {
-                    const response = await purgeTracker(MAINTrackerBin, storage, type === 'sessionStorage', key, true, false); //Deletes a found tracker without storing it
+                if (!fireSuspiciousStorageEvent(type, 'existingScan', key, value)) {
+                    const response = purgeTracker(MAINTrackerBin, storage, type === 'sessionStorage', key, true, false); //Deletes a found tracker without storing it
                     if (response) i--; //Decrements back as for loop is amended by deletion
                 }
             }
@@ -170,7 +170,7 @@ ${error.message}`);
             MAINTrackerBin = MAINTrackerBin.filter(entry => entry.key !== key); //Prevents following set from being blocked
 
             const storage = storeType ? rawSessionStorage : rawLocalStorage; //Bypasses filters to ensure entry
-            await storage.setItem(key, value); //Setting is async with proxy
+            originalSetItem.call(storage, key, value); //Bypasses overloaded set operation
             success = storage.getItem(key) !== null; //Success if entry can be found again
         } catch (err) {
             console.error(`Failed to add ${key} : ${value} to ${storeType ? "session" : "local"} storage: `, err);
@@ -193,7 +193,7 @@ ${error.message}`);
             const storage = storeType ? rawSessionStorage : rawLocalStorage; //No need for proxy on fetching
             for (let i = 0; i < storage.length; i++) {
                 const key = storage.key(i);
-                if (key) entries[key] = value;
+                if (key) entries[key] = storage.getItem(key);
             }
         } catch (err) {
             console.error(`Failed to fetch data from ${storeType ? "session" : "local"} storage: `, err);

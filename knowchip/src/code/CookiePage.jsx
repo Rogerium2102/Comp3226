@@ -216,10 +216,10 @@ export function CookiePage({ onBack }){
                   <tr onClick={() => setExpandedKey(isExpanded ? null : cookieKey)} className="hover:bg-gray-50 cursor-pointer">
                     <td className="px-2 py-2 truncate">
                       <div> 
-                        <button onClick={(e)=> {
+                        <button onClick={async (e)=> {
                           e.stopPropagation();
-                          purgeCookie(cookie)
-                          loadCookies();
+                          await purgeCookie(cookie);
+                          await loadCookies();
                           }}  type="button" className="bg-gray-300 cursor-pointer image-button rounded hover:bg-gray-400 w-7 h-7">
                           <img src="/delete.png" alt={"delete"} className="w-50 h-auto"></img>
                         </button>

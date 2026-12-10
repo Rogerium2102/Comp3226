@@ -67,7 +67,7 @@ export async function insertAutoRejectScript() {
  */
 export async function insertScriptInCurrentTab(executeInChildFrames, script, world = "ISOLATED") {
     const tab = await getCurrentTab();
-    return insertScriptInATab(tab?.id, executeInChildFrames, script);
+    return insertScriptInATab(tab?.id, executeInChildFrames, script, world);
 }
 
 /**

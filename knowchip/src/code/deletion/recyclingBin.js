@@ -401,10 +401,10 @@ async function loadBins() {
             const result = await chrome.storage.local.get(["deleteBin", "wipeBin", "trackerBin", "blacklist"]);
             //Check again to avoid overwriting loaded bins
             if (deleteBin === null || wipeBin === null || trackerBin === null || blacklist === null) {
-                deleteBin = result.deleteBin || []; //Grabs local storage data or inits empty array otherwise
-                wipeBin = result.wipeBin || [];
-                trackerBin = result.trackerBin || [];
-                blacklist = result.blacklist || [];
+                deleteBin   ??= result.deleteBin || []; //Grabs local storage data or inits empty array otherwise
+                wipeBin     ??= result.wipeBin || []; //??= Only overwrites value if bin is undefined, prevents stale data from overwriting
+                trackerBin  ??= result.trackerBin || [];
+                blacklist   ??= result.blacklist || [];
             }
             return true;
         }
@@ -439,6 +439,10 @@ function getKeys(isCookie, wiped) {
  * @returns {Promise<Bool>} - Success flag
  */
 async function removeEntry(idx, key, selectedBin) {
+    if (typeof idx !== "number" || idx < 0 || idx >= selectedBin.length) {
+        console.error(`Incorrect list index ${idx} passed to removeEntry with key ${key}`);
+        return false;
+    }
     try {
         selectedBin.splice(idx, 1);
         //Pushes whole updated bin to storage (can't select one to delete)

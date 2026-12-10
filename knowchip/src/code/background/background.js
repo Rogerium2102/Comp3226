@@ -21,6 +21,8 @@ async function UpdateChromeStorageNumber(key, number, reset = false) {
  * RUNS CODE WHEN THE PAGE UPDATES
  */
 chrome.tabs.onUpdated.addListener( async (id, changeInfo, tab) => {
+    if (changeInfo.status !== "complete" || !tab?.url?.startsWith("http")) return; //Restricts to only on completed loads
+
     await insertCommsScript(); //Inserts intermediatory script for communication between MAIN (injected.js) and extension (background.js)
     
     await insertFileInCurrentTab(false, ["injected.js"], "MAIN");
@@ -36,6 +38,7 @@ chrome.tabs.onUpdated.addListener( async (id, changeInfo, tab) => {
 
 // sets blockingthirdparty to true
 chrome.runtime.onInstalled.addListener(async () => {
+  resetCounters();
   const { blockThirdParty } = await chrome.storage.local.get("blockThirdParty");
   if (blockThirdParty === undefined) await setBlockThirdParty(true); // only on first install; respects a later "off"
 });
@@ -97,7 +100,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             (async () => { sendResponse({ block: await getBlockThirdParty() }); })();
             return true;
         case "BLACKLIST_TRACKER_TO_EXTENSION":
-            enterBlacklist(message.key, false);
+            (async () => {
+                await enterBlacklist(message.key, false);
+                sendResponse({success: true});
+            })();
             return true;
         default:
             break;
@@ -105,12 +111,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 //On start up not guaranteed to run
-chrome.runtime.onStartup?.addListener(() => {
+chrome.runtime.onStartup?.addListener(() => resetCounters());
+
+/**
+ * Resets counters on startup and install so values are tied to the user's current viewing session
+ */
+function resetCounters() {
     chrome.storage.local.set({
-        limiterSize: 0, //Resets limiter size on start up
+        limiterSize: 0, //Resets limiter size
         scansConducted: 0,
         lastScanTime: null,
+        bannerDeclined: 0, //Resets number of banners declines
+        bannerAttempts: 0,
     });
-});
+}
 
 rateLimiterMaster(); //Starts rate limiter

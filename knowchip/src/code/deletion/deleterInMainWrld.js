@@ -124,14 +124,15 @@ export function scanTracker(MAINTrackerBin, MAINBlacklist, key, storageObj = nul
 
         //Only checks blacklist if match not found
         match = match || MAINBlacklist.some(entry => {
-            if (entry[0] === key) {
+            if (entry[0] === key || (key.includes(entry[0]) && !entry[1])) {
                 deleteToBin = true;
                 return true;
             }
             return false;
         });
 
-        if (match) return purgeTracker(storageObj, isSessionStorage, key, true, deleteToBin);
+        if (match && storageObj !== null) return purgeTracker(MAINTrackerBin, storageObj, isSessionStorage, key, true, deleteToBin);
+        else return match;
         
     } catch (err) {
         console.error(`Failed to scan tracker ${key}:`, err);
@@ -152,7 +153,7 @@ export async function importBins(MAINTrackerBin, MAINBlacklist) {
             const listenerName = "STORAGE_DATA_TO_MAIN";
             window.addEventListener(listenerName, function handler(event){
                 window.removeEventListener(listenerName, handler);
-                callback(Number(event.detail?.data));
+                callback(event.detail?.data);
             });
 
             //Sends tracker name to recyclingBin.js through tabWorker.js
@@ -163,8 +164,8 @@ export async function importBins(MAINTrackerBin, MAINBlacklist) {
             );
         });
 
-        MAINTrackerBin = data[0] || MAINTrackerBin || [];
-        MAINBlacklist = data[1] || MAINBlacklist || [];
+        MAINTrackerBin.splice(0, MAINTrackerBin.length, ...data[0]); //Mutates existing reference of rather than shifting it to new data
+        MAINBlacklist.splice(0, MAINBlacklist.length, ...data[1]); //If reassignment used here, it'll reassign the parameter and not the storage in injected.js
         return data.length === 2;
     } catch (err) {
         console.error(`Failed to import flagged trackers from extension storage: `, err);

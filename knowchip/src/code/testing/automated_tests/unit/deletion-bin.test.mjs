@@ -21,6 +21,7 @@ beforeEach(async () => {
     wipeBin: [],
     trackerBin: [],
     blacklist: [],
+    limiterSize: 0,
   });
 });
 
@@ -147,11 +148,11 @@ test("empty batch is successful no-op; malformed batch fails", async () => {
   assert.equal(calls.remove.length, 0);
 });
 
-test("wipe replaces value with zero, preserving original and flags", async () => {
+test("wipe replaces value with one, preserving original and flags", async () => {
   const c = cookie({ name: "wipe-a" });
   state.cookies = [c];
   assert.equal(await del.wipeCookie(c), true);
-  assert.equal(state.cookies[0].value, "0");
+  assert.equal(state.cookies[0].value, "1");
   assert.equal(c.value, "dummy-value-123");
   assert.equal((await bin.getWiped())[0].value, c.value);
   assert.equal(calls.set[0].httpOnly, true);
@@ -170,7 +171,7 @@ test("batch wipe reports success and preserves all originals", async () => {
   const cs = [cookie({ name: "wipe-b" }), cookie({ name: "wipe-c" })];
   state.cookies = cs.slice();
   assert.equal(await del.wipeCookies(cs), true);
-  assert.ok(state.cookies.every((c) => c.value === "0"));
+  assert.ok(state.cookies.every((c) => c.value === "1"));
   assert.equal(await bin.binSize(true, true), 2);
 });
 
@@ -319,7 +320,7 @@ test("rate limiter allows ten, denies subsequent calls, isolates different keys"
   assert.equal(await del.rateLimiter("limit-a"), false);
   assert.equal(await del.rateLimiter("limit-b"), true);
   assert.ok(del.checkRateLimiter(true).includes("limit-a"));
-  assert.equal(del.checkRateLimiter(), del.rateLimiterCount());
+  assert.equal(del.checkRateLimiter(), await del.rateLimiterCount());
 });
 
 test("rate limiter cooldown uses one interval and eventually allows retry", async (t) => {
