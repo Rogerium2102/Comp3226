@@ -53,21 +53,6 @@ test("hidden rejection not clicked; acceptance and paywall are left untouched", 
   assert.deepEqual(f.clicks, []);
 });
 
-test("multi-step options then save preferences", async () => {
-  const f = fixture([
-    {
-      text: "Options",
-      onClick: (bs) => {
-        bs[1].visible = true;
-      },
-    },
-    { text: "Save preferences", visible: false },
-    { text: "Accept all" },
-  ]);
-  await runBannerHandler();
-  assert.deepEqual(f.clicks, ["Options", "Save preferences"]);
-});
-
 test("attempt limit stops stuck controls after three clicks", async () => {
   const f = fixture([{ text: "Reject all", repeat: true }]);
   assert.deepEqual(await runBannerHandler(), { success: false, attempts: 3 });

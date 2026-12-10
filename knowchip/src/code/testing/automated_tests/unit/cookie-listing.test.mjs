@@ -28,7 +28,7 @@ test("RQ1 listing preserves all accessible cookies and their metadata, including
   ];
   const h = await setup(t, rows);
   assert.deepEqual(await h.getAllCookies(), rows);
-  assert.deepEqual(h.calls.getAll, [{}]);
+  assert.deepEqual(h.calls.getAll, [{ partitionKey: {} }]);
 });
 
 test("empty cookie jar returns []", async (t) => {
