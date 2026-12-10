@@ -1,6 +1,7 @@
 import { getDomain } from "tldts";
 import { getAllCookies, invalidateCache } from "../Storage/CookieHandler.js";
-import { purgeCookies, purgeCookie } from "../deletion/deleterInExtWrld.js";
+import { purgeCookies, purgeCookie, wipeCookie } from "../deletion/deleterInExtWrld.js";
+import { checkBin } from "../deletion/recyclingBin.js";
 import { ready, isPurgeable } from "./tracking.js";
 const sweepAlarm = "third-party-sweep";
 
@@ -31,6 +32,13 @@ async function addThirdPartyRemoved(amount) {
 
 chrome.cookies.onChanged.addListener(async ({ cookie, removed }) => {
   if (removed) return; // ignores our own deletions
+  
+  const {match, func} = await checkBin(cookie);
+  if (match) {
+    if (func === wipeCookie && cookie.value === '1') return; //Wiped cookies don't need to be rewiped
+    if (await func(cookie, false)) return; //If deletion/wiping successful, bypass rest of checks
+  }
+
   const { blockThirdParty } = await chrome.storage.local.get("blockThirdParty");
   if (!blockThirdParty) return;
   await ready; //to  get the sets of visited and known third party loaded

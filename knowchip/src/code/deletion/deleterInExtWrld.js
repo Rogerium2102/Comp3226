@@ -46,9 +46,10 @@ async function batchHandle(cookies, isWiping) {
 /**
  * Deletes a specific cookie from the browser
  * @param {chrome.cookies.Cookie} cookie
- * @returns {Promise<Bool>}
+ * @param {Boolean} bin
+ * @returns {Promise<Boolean>}
  */
-export async function purgeCookie(cookie) {
+export async function purgeCookie(cookie, bin = true) {
     try {
         if (!await rateLimiter([cookie.name, cookie.domain])) return false; //Rate limited
 
@@ -67,7 +68,7 @@ export async function purgeCookie(cookie) {
 
         if (result) {
             console.log(`Successfully deleted cookie: ${result.name}`);
-            await store(cookie, false); //Stores deleted cookie in recycling bin
+            if (bin) await store(cookie, false); //Stores deleted cookie in recycling bin
             return true;
         } else {
             console.warn(`Failed to delete cookie ${cookie.name}`);
@@ -82,9 +83,10 @@ export async function purgeCookie(cookie) {
 /**
  * Wipes the value of a cookie to prevent it from tracking a user
  * @param {chrome.cookies.Cookie} cookie
- * @returns {Promise<Bool>}
+ * @param {Boolean} bin
+ * @returns {Promise<Boolean>}
  */
-export async function wipeCookie(cookie) {
+export async function wipeCookie(cookie, bin = true) {
     try {
         if (!await rateLimiter([cookie.name, cookie.domain])) return false;
 
@@ -98,7 +100,7 @@ export async function wipeCookie(cookie) {
 
         if (result) {
             console.log(`Successfully neutralized cookie: ${result.name}`);
-            await store(cookie, true); //Stores wiped cookie in recycling bin
+            if (bin) await store(cookie, true); //Stores wiped cookie in recycling bin
             return true;
         } else {
             console.warn(`Failed to wipe cookie ${cookieDetails.name}`);
