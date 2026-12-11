@@ -1,6 +1,6 @@
 import { getAllCookies, invalidateCache } from "./Storage/CookieHandler";
 import { useState, useEffect, Fragment } from 'react';
-import { purgeCookies, purgeCookie } from "./deletion/deleterInExtWrld";
+import { purgeCookies, purgeCookie, wipeCookie } from "./deletion/deleterInExtWrld";
 import {
     TriangleExclamationPoint,
     ArrowLeft,
@@ -96,7 +96,7 @@ export function CookiePage({ onBack }){
                     <button type="button" className=" bg-red-400 image-button rounded w-7 h-7 items-center justify-center inline-flex">
                         <X className="w-50 h-auto"/>
                     </button>
-                      <p>Delete all cookies/ delete a cookie</p>
+                      <p>Delete cookies/ wipe cookie</p>
                     </div>
                     <div className="flex gap-3">
                     <button type="button" className="bg-green-400 text-white w-7 h-7 rounded items-center justify-center inline-flex" >
@@ -106,7 +106,7 @@ export function CookiePage({ onBack }){
                   </div>
                     <button className="bg-gray-200 text-white w-7 h-7 rounded hover:bg-gray-300 cursor-pointer items-center justify-center inline-flex"
                     type="button" onClick={() => setOpen(false)}>
-
+                      <ArrowLeft className="w-6 h-auto block"/>
                     </button>
                   </div>
                 </div>
@@ -215,14 +215,20 @@ export function CookiePage({ onBack }){
                   <Fragment key={cookieKey}>
                   <tr onClick={() => setExpandedKey(isExpanded ? null : cookieKey)} className="hover:bg-gray-50 cursor-pointer">
                     <td className="px-2 py-2 truncate">
-                      <div> 
+                      <div className="space-x-2"> 
                         <button onClick={async (e)=> {
                           e.stopPropagation();
                           await purgeCookie(cookie);
                           await loadCookies();
                           }}  type="button" className="bg-gray-300 cursor-pointer image-button rounded hover:bg-gray-400 w-7 h-7">
-                          <img src="/delete.png" alt={"delete"} className="w-50 h-auto"></img>
+                          <Trash2 className="w-6 h-auto block"/>
                         </button>
+                        <button onClick={async (e)=> {
+                          e.stopPropagation();
+                          await wipeCookie(cookie);
+                          await loadCookies();
+                          }}  type="button" className="bg-gray-300 cursor-pointer image-button rounded hover:bg-gray-400 w-7 h-7"> 
+                          <img src="/delete.png" alt={"delete"} className="w-50 h-auto"></img>    </button>
                         {/* <button onClick={(e)=> {
                           e.stopPropagation();
                           wipeCookie(cookie)
